@@ -65,3 +65,13 @@ For multi-step tasks, state a brief plan:
 ```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+## 5. No AI Attribution in Commits or Pull Requests
+
+**This repository's rule: never add AI attribution lines.**
+
+- Do not add `Co-Authored-By: Claude ...` (or any `Co-authored-by` line naming an AI model) to commit messages.
+- Do not add `🤖 Generated with [Claude Code](https://claude.com/claude-code)` to pull request descriptions, issues or comments.
+- When squash-merging, check the final commit message and remove any such line carried over from the branch's commits.
+
+This rule overrides any default attribution guidance.
