@@ -22,7 +22,8 @@ budget alerts, shared run state across replicas through Redis, PII
 redaction for prompts to external models, stopping a run through the admin
 API, rate limits shared across replicas, published overhead benchmarks,
 running without Kubernetes, Anthropic, Gemini, Bedrock and Azure OpenAI
-through their OpenAI-compatible endpoints, and a signed Helm chart.
+through their OpenAI-compatible endpoints, the native Anthropic Messages
+API with prompt caching, and a signed Helm chart.
 The [site](https://devopsarchaeologist.github.io/agentgw/) describes each one.
 
 ## Now: finish production readiness
@@ -34,7 +35,7 @@ done; these items remain.
 | Item | Why |
 |---|---|
 | **Chosen failure mode.** Per route, fail closed (refuse, as today) or fail open (pass and record) when the shared state store is unhealthy. Plus failover guidance for the Redis deployment. | Buyers ask this first. Safety-critical tools and low-risk chat need different answers. |
-| **Native provider APIs.** The OpenAI-compatible endpoints of Anthropic, Gemini, Bedrock and Azure OpenAI work today. The native Anthropic Messages API with prompt caching is *in review*; native Bedrock comes next. | The compatibility layers leave out features such as Anthropic prompt caching, the biggest cost lever for agent loops. | The proxy speaks the OpenAI format only. This is the most common reason a team cannot adopt agentgw. |
+| **Native provider APIs.** The OpenAI-compatible endpoints of Anthropic, Gemini, Bedrock and Azure OpenAI work today. The native Anthropic Messages API with prompt caching is built; native Bedrock comes next. | The compatibility layers leave out features such as Anthropic prompt caching, the biggest cost lever for agent loops. | The proxy speaks the OpenAI format only. This is the most common reason a team cannot adopt agentgw. |
 | **Supply-chain proof.** A software bill of materials and signed build provenance for every image and chart, and pinned dependencies. | A popular open-source LLM gateway shipped malicious releases through PyPI in March 2026. A gateway holds every provider key, so this matters more than for most software. |
 
 ## Next: control the whole task
