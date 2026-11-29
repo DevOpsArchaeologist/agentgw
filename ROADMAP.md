@@ -23,8 +23,8 @@ redaction for prompts to external models, stopping a run through the admin
 API, rate limits shared across replicas, published overhead benchmarks,
 running without Kubernetes, Anthropic, Gemini, Bedrock and Azure OpenAI
 through their OpenAI-compatible endpoints, the native Anthropic Messages
-and Amazon Bedrock Converse APIs with prompt caching, and a signed Helm
-chart.
+and Amazon Bedrock Converse APIs with prompt caching, Bedrock requests
+signed with IAM roles (IRSA or EKS Pod Identity), and a signed Helm chart.
 The [site](https://devopsarchaeologist.github.io/agentgw/) describes each one.
 
 ## Now: finish production readiness
@@ -36,7 +36,6 @@ done; these items remain.
 | Item | Why |
 |---|---|
 | **Chosen failure mode.** Per route, fail closed (refuse, as today) or fail open (pass and record) when the shared state store is unhealthy. Plus failover guidance for the Redis deployment. | Buyers ask this first. Safety-critical tools and low-risk chat need different answers. |
-| **IAM signing for Bedrock.** Sign Converse requests with SigV4 using IAM credentials, including EKS pod roles through web identity. | Bedrock API keys work today, but teams on EKS expect pod roles instead of static keys. |
 | **Supply-chain proof.** A software bill of materials and signed build provenance for every image and chart, and pinned dependencies. | A popular open-source LLM gateway shipped malicious releases through PyPI in March 2026. A gateway holds every provider key, so this matters more than for most software. |
 
 ## Next: control the whole task

@@ -521,7 +521,7 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         <div><span class="tag new">new</span><h3>OpenTelemetry export</h3><p>Every decision goes to your SIEM as a log, and every model and tool call joins your traces as a GenAI span.</p></div>
         <div><span class="tag new">new</span><h3>Budget alerts</h3><p>A webhook fires at 50%, 80% and 100% of a task budget or quota, before anything is refused.</p></div>
         <div><span class="tag new">new</span><h3>Shared state for replicas</h3><p>With Redis, run budgets, approvals, replay of side-effecting tools, quotas and rate limits hold across every replica.</p></div>
-        <div><span class="tag new">new</span><h3>Hosted models</h3><p>Native Anthropic and Amazon Bedrock APIs with prompt caching, and Gemini and Azure OpenAI through their OpenAI-compatible endpoints, under the same budgets. External models never receive run, agent or user IDs.</p></div>
+        <div><span class="tag new">new</span><h3>Hosted models</h3><p>Native Anthropic and Amazon Bedrock APIs with prompt caching, Bedrock signed with the pod&rsquo;s IAM role, and Gemini and Azure OpenAI through their OpenAI-compatible endpoints, under the same budgets. External models never receive run, agent or user IDs.</p></div>
         <div><span class="tag new">new</span><h3>Measured overhead</h3><p>Tens of microseconds added at p50 and under 0.3 ms at p99 in published benchmarks, rerun on every gateway change.</p></div>
         <div><span class="tag new">new</span><h3>Runs without Kubernetes</h3><p>One locked-down container on a VM or workstation, with a stand-in model to try it in minutes.</p></div>
         <div><span class="tag">built</span><h3>PII redaction</h3><p>Emails, US social security numbers and card numbers are masked before a prompt reaches an external model. Pattern matching, not a DLP product.</p></div>
@@ -575,7 +575,6 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
       <div>
         <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
         <ul class="list">
-          <li><span>Bedrock requests signed with IAM roles, including EKS pod roles, beside the Bedrock API keys that work today</span></li>
           <li><span>A chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
           <li><span>Rules across a whole task, such as no outbound email after reading customer records</span></li>
           <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
@@ -606,7 +605,7 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         </div>
         <div class="card">
           <h3>Where it goes</h3>
-          <p>IAM-signed Bedrock requests and a chosen failure mode first, then rules across a whole task, per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
+          <p>A chosen failure mode and supply-chain proof first, then rules across a whole task, per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
         </div>
       </div>
       <div class="inv-facts" aria-label="Company facts">
