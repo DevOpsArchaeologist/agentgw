@@ -140,7 +140,7 @@ pre.code { margin: 1.8rem 0 0; background: var(--surface); border: 1px solid var
 
 /* compare */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: .92rem; }
+table { border-collapse: collapse; width: 100%; min-width: 920px; font-size: .92rem; }
 th, td { text-align: left; padding: .75rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead th { font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--sunk); font-weight: 500; }
 tbody tr:last-child td { border-bottom: 0; }
@@ -382,17 +382,19 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th></th><th>API gateway or authorizer</th><th>LLM gateway</th><th>Limits in agent code</th><th class="us">agentgw</th></tr></thead>
+          <thead><tr><th></th><th>API gateway or authorizer</th><th>LLM gateway</th><th>Cloud agent gateway</th><th>Limits in agent code</th><th class="us">agentgw</th></tr></thead>
           <tbody>
-            <tr><td>Unit of control</td><td>One request</td><td>Key, user, month</td><td>One agent process</td><td class="us">The whole task, across agents</td></tr>
-            <tr><td>Sees request and response</td><td>No</td><td>Model calls</td><td>Yes</td><td class="us">Yes</td></tr>
-            <tr><td>Covers models, tools and agents</td><td>Varies</td><td>Models, some tools</td><td>Its own calls</td><td class="us">All three</td></tr>
-            <tr><td>Works without trusting agent code</td><td>Yes</td><td>Yes</td><td>No</td><td class="us">Yes</td></tr>
-            <tr><td>Loops, approvals, tool pinning</td><td>No</td><td>Rarely</td><td>Some</td><td class="us">Yes</td></tr>
+            <tr><td>Unit of control</td><td>One request</td><td>Key, user, month</td><td>One tool call or consumer</td><td>One agent process</td><td class="us">The whole task, across agents</td></tr>
+            <tr><td>Sees request and response</td><td>No</td><td>Model calls</td><td>Yes</td><td>Yes</td><td class="us">Yes</td></tr>
+            <tr><td>Covers models, tools and agents</td><td>Varies</td><td>Models, some tools</td><td>Models and tools</td><td>Its own calls</td><td class="us">All three</td></tr>
+            <tr><td>Works without trusting agent code</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td class="us">Yes</td></tr>
+            <tr><td>Budgets across a whole task</td><td>No</td><td>Per key or session</td><td>No</td><td>Inside one process</td><td class="us">Yes</td></tr>
+            <tr><td>Loops, approvals, tool pinning</td><td>No</td><td>Rarely</td><td>Approvals and per-call policy</td><td>Some</td><td class="us">Yes</td></tr>
+            <tr><td>Where it runs</td><td>Anywhere</td><td>Self-hosted or SaaS</td><td>Its own cloud</td><td>Inside the agent</td><td class="us">Your Kubernetes cluster</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:1rem">LiteLLM caps session spend, TokenOps caps runs inside one process, and agentgateway has strong MCP authorization. Each covers part of the task. In our November 2026 review, none covered the whole task in the network path.</p>
+      <p class="note" style="margin-top:1rem">LiteLLM caps session spend, Bifrost and Portkey (now part of Palo Alto Networks) scope keys and MCP tools, Kong covers LLM, MCP and agent-to-agent traffic, agentgateway has strong MCP authorization, Amazon Bedrock AgentCore checks each tool call against policy, and TokenOps caps runs inside one process. Each covers part of the task. In our November 2026 review, none capped the whole task, across agents, in the network path.</p>
     </div>
   </section>
 
@@ -411,9 +413,13 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
       <div>
         <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
         <ul class="list">
-          <li><span>Anthropic and Bedrock APIs behind the same OpenAI-compatible endpoint</span></li>
-          <li><span>Shared run state for multiple replicas and high availability</span></li>
-          <li><span>Per-person credentials, so tools act with the user's own permissions</span></li>
+          <li><span>Shared run state for multiple replicas and high availability, with a chosen fail-open or fail-closed mode</span></li>
+          <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI behind the same OpenAI-compatible endpoint</span></li>
+          <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
+          <li><span>PII redaction in prompts, tool calls and logs</span></li>
+          <li><span>A run viewer to replay any task call by call, and stop or extend it</span></li>
+          <li><span>A tamper-evident ledger with set retention, for audit and the EU AI Act</span></li>
+          <li><span>Published latency overhead, measured under load</span></li>
           <li><span>Gateway-issued keys for each team, with their own limits</span></li>
           <li><span>A model-based prompt-injection detector</span></li>
         </ul>
