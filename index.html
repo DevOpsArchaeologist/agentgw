@@ -151,6 +151,7 @@ td.us, th.us { background: color-mix(in srgb, var(--stop-soft) 60%, transparent)
 .list { margin: 0; padding: 0; list-style: none; display: grid; gap: .7rem; }
 .list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .5rem; }
 .list li::before { content: "\2192"; color: var(--stop); font-family: var(--font-mono); }
+.list .rv { font-family: var(--font-mono); font-size: .72rem; color: var(--go); white-space: nowrap; }
 .stats { display: flex; flex-wrap: wrap; gap: 1rem 2.4rem; margin-top: 1.6rem; }
 .stats b { display: block; font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .stats span { color: var(--muted); font-size: .85rem; }
@@ -571,9 +572,10 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
       <div>
         <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
         <ul class="list">
-          <li><span>Rate limits shared across replicas, and a chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
-          <li><span>Published latency overhead, and a guide to running without Kubernetes</span></li>
-          <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI with the same budgets</span></li>
+          <li><span>Rate limits shared across replicas <span class="rv">in review</span></span></li>
+          <li><span>Published latency overhead, and a guide to running without Kubernetes <span class="rv">in review</span></span></li>
+          <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI through their OpenAI-compatible endpoints <span class="rv">in review</span>, then their native APIs</span></li>
+          <li><span>A chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
           <li><span>Rules across a whole task, such as no outbound email after reading customer records</span></li>
           <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
           <li><span>PII redaction in tool calls and logs, beyond prompts to external models</span></li>

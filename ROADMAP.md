@@ -30,11 +30,11 @@ first four items reuse code that already exists, so they come first.
 
 | Item | Why |
 |---|---|
-| **Rate limits shared across replicas.** Move the token buckets to the same Redis store that already holds run state and quotas. | Rate limits are per replica today, so three replicas allow three times the limit. This finishes the high-availability work. |
+| **Rate limits shared across replicas** *(in review)*. Move the token buckets to the same Redis store that already holds run state and quotas. | Rate limits are per replica today, so three replicas allow three times the limit. This finishes the high-availability work. |
 | **Chosen failure mode.** Per route, fail closed (refuse, as today) or fail open (pass and record) when the shared state store is unhealthy. Plus failover guidance for the Redis deployment. | Buyers ask this first. Safety-critical tools and low-risk chat need different answers. |
-| **Published overhead.** Added latency at p50 and p99, measured under load, with the benchmark in the repository. | Competing gateways publish their numbers. Without ours, buyers assume the worst. |
-| **Install without Kubernetes.** Document running the existing container on a VM or Docker host. | Some teams pilot agents before they have a cluster. The image already exists; only the guide is missing. |
-| **More model APIs.** Anthropic, Amazon Bedrock, Google Gemini and Azure OpenAI with the same budgets. First test how far each provider's own OpenAI-compatible endpoint goes; build request and streaming translation only where it falls short. | The proxy speaks the OpenAI format only. This is the most common reason a team cannot adopt agentgw. |
+| **Published overhead** *(in review)*. Added latency at p50 and p99, measured under load, with the benchmark in the repository. | Competing gateways publish their numbers. Without ours, buyers assume the worst. |
+| **Install without Kubernetes** *(in review)*. Document running the existing container on a VM or Docker host. | Some teams pilot agents before they have a cluster. The image already exists; only the guide is missing. |
+| **More model APIs.** Anthropic, Amazon Bedrock, Google Gemini and Azure OpenAI with the same budgets. Their OpenAI-compatible endpoints are *in review*. Native adapters come next, starting with Anthropic Messages, because the compatibility layers leave out features such as Anthropic prompt caching. | The proxy speaks the OpenAI format only. This is the most common reason a team cannot adopt agentgw. |
 | **Supply-chain proof.** A software bill of materials and signed build provenance for every image and chart, and pinned dependencies. | A popular open-source LLM gateway shipped malicious releases through PyPI in March 2026. A gateway holds every provider key, so this matters more than for most software. |
 
 ## Next: control the whole task
