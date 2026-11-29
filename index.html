@@ -572,14 +572,14 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
         <ul class="list">
           <li><span>Rate limits shared across replicas, and a chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
-          <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI behind the same OpenAI-compatible endpoint</span></li>
+          <li><span>Published latency overhead, and a guide to running without Kubernetes</span></li>
+          <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI with the same budgets</span></li>
+          <li><span>Rules across a whole task, such as no outbound email after reading customer records</span></li>
           <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
           <li><span>PII redaction in tool calls and logs, beyond prompts to external models</span></li>
-          <li><span>A run viewer to replay any task call by call, and raise its budget</span></li>
           <li><span>A tamper-evident ledger with set retention, for audit and the EU AI Act</span></li>
-          <li><span>Published latency overhead, measured under load</span></li>
+          <li><span>A run viewer to replay any task call by call, and raise its budget</span></li>
           <li><span>Gateway-issued keys for each team, with their own limits</span></li>
-          <li><span>A model-based prompt-injection detector</span></li>
         </ul>
       </div>
     </div>
@@ -603,7 +603,7 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         </div>
         <div class="card">
           <h3>Where it goes</h3>
-          <p>More model providers and shared rate limits first, then per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
+          <p>Shared rate limits and more model providers first, then rules across a whole task, per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
         </div>
       </div>
       <div class="inv-facts" aria-label="Company facts">
