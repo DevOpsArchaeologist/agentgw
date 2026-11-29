@@ -15,3 +15,7 @@ source code is in a separate repository and is in private preview.
 To ask for early access, [open an early-access request](https://github.com/DevOpsArchaeologist/agentgw/issues/new?template=early-access.yml).
 
 See the [roadmap](ROADMAP.md) for what comes next.
+
+The "Try it" simulator on the site lives in [sim.js](sim.js). Its decisions,
+error messages and ledger fields follow the agentgw source. Run its tests
+with `node --test tests/*.test.js`.

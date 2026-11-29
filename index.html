@@ -197,6 +197,23 @@ button.btn { cursor: pointer; font-family: inherit; }
 .ledger li.leak { background: var(--stop-soft); color: var(--stop); }
 .ledger li.deny .t, .ledger li.deny .tgt { color: var(--stop); }
 .ledger .empty { color: var(--muted); padding: .6rem 1rem; font-family: var(--font-body); }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.seg label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.seg.three label:last-child { grid-column: auto; }
+.ledger li.warn { background: var(--sunk); }
+.ledger li.warn .t, .ledger li.warn .tgt, .ledger li.warn .cost { color: var(--stop); font-style: italic; }
+.ledger li.wait .t, .ledger li.wait .tgt { color: var(--go); }
+.ledger li.retry .tgt, .ledger li.retry .cost { color: var(--muted); }
+.ledger li.dedup .tgt, .ledger li.dedup .cost { color: var(--go); }
+.by-agent { margin: 0 1rem 1rem; display: grid; gap: .35rem; font-family: var(--font-mono); font-size: .75rem; }
+.by-agent .h { color: var(--muted); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: .68rem; }
+.by-agent .r { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem; gap: .6rem; align-items: center; }
+.by-agent .bar { height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.by-agent .bar i { display: block; height: 100%; background: var(--ink); opacity: .55; }
+.by-agent .v { text-align: right; font-variant-numeric: tabular-nums; }
+.sim-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 1rem 1rem; }
+.sim-tools .btn { padding: .5rem .8rem; font-size: .85rem; }
+[hidden] { display: none !important; }
 .verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .8rem; margin: 0 1rem 1rem; }
 .verdict div { background: var(--sunk); border-radius: 8px; padding: .7rem .8rem; }
 .verdict b { display: block; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -245,6 +262,7 @@ button.btn { cursor: pointer; font-family: inherit; }
         <p class="lede">agentgw caps what one agent task can cost and do, across every model, tool and agent it touches. It keeps a full record of who did what, and what it cost.</p>
         <div class="buttons">
           <a class="btn primary" href="#access">Request early access</a>
+          <a class="btn ghost" href="#try">Try it live</a>
           <a class="btn ghost" href="#demo">Watch the 90-second demo</a>
         </div>
         <p class="note">Runs on Kubernetes beside your models. Agents change one URL and send one header.</p>
@@ -293,31 +311,48 @@ button.btn { cursor: pointer; font-family: inherit; }
       <div class="head">
         <div class="label">Try it</div>
         <h2>Break an agent. Watch agentgw stop it.</h2>
-        <p class="lede">Pick what goes wrong, set the limits, and run the task. Then switch agentgw off and run it again.</p>
+        <p class="lede">Pick one of eight failures, set the limits, and run the task. Then run it again in audit-only mode, or with agentgw off.</p>
       </div>
 
       <div class="sim">
         <form class="panel" id="sim-form" aria-describedby="sim-note">
           <fieldset>
             <legend>What goes wrong</legend>
-            <div class="seg">
+            <div class="seg" id="sim-scenarios">
               <label><input type="radio" name="scenario" value="loop" checked><span>Loop</span></label>
               <label><input type="radio" name="scenario" value="budget"><span>Expensive task</span></label>
               <label><input type="radio" name="scenario" value="poison"><span>Poisoned tool</span></label>
+              <label><input type="radio" name="scenario" value="injection"><span>Prompt injection</span></label>
+              <label><input type="radio" name="scenario" value="approval"><span>Risky refund</span></label>
+              <label><input type="radio" name="scenario" value="policy"><span>Off-policy call</span></label>
+              <label><input type="radio" name="scenario" value="outage"><span>Model outage</span></label>
+              <label><input type="radio" name="scenario" value="delegation"><span>Delegation chain</span></label>
               <label><input type="radio" name="scenario" value="clean"><span>Nothing</span></label>
             </div>
+            <p class="note" id="sim-desc" aria-live="polite"></p>
           </fieldset>
-          <div class="field">
+          <fieldset>
+            <legend>agentgw</legend>
+            <div class="seg three">
+              <label><input type="radio" name="mode" value="enforce" checked><span>Enforce</span></label>
+              <label><input type="radio" name="mode" value="audit"><span>Audit only</span></label>
+              <label><input type="radio" name="mode" value="off"><span>Off</span></label>
+            </div>
+          </fieldset>
+          <div class="field" data-control="budget">
             <label for="sim-budget">Task budget</label>
             <div class="row"><input type="range" id="sim-budget" min="0.25" max="2" step="0.25" value="1"><output for="sim-budget" id="sim-budget-out">$1.00</output></div>
           </div>
-          <div class="field">
+          <div class="field" data-control="repeats">
             <label for="sim-repeats">Stop a loop after</label>
             <div class="row"><input type="range" id="sim-repeats" min="2" max="5" step="1" value="3"><output for="sim-repeats" id="sim-repeats-out">3 repeats</output></div>
           </div>
-          <label class="switch"><input type="checkbox" id="sim-on" checked> agentgw in the path</label>
+          <div class="field" data-control="depth">
+            <label for="sim-depth">Deepest hand-off</label>
+            <div class="row"><input type="range" id="sim-depth" min="2" max="6" step="1" value="3"><output for="sim-depth" id="sim-depth-out">3 levels</output></div>
+          </div>
           <div class="buttons"><button class="btn primary" type="submit">Run the task</button></div>
-          <p class="note" id="sim-note">Simulated in your browser to show the decisions. The demo video above runs a real build.</p>
+          <p class="note" id="sim-note">Simulated in your browser. Decisions, error messages and ledger fields follow the agentgw source. The demo video above runs a real build.</p>
         </form>
 
         <figure class="ledger" aria-labelledby="sim-head">
@@ -326,9 +361,16 @@ button.btn { cursor: pointer; font-family: inherit; }
           <div class="verdict" id="sim-verdict" hidden>
             <div><b id="v-calls">0</b><span>calls made</span></div>
             <div><b id="v-cost">$0.00</b><span>spent</span></div>
-            <div><b id="v-without">$0.00</b><span>without agentgw</span></div>
+            <div><b id="v-outcome">-</b><span>outcome</span></div>
+            <div><b id="v-other">-</b><span id="v-other-label">with agentgw off</span></div>
           </div>
+          <div class="by-agent" id="sim-agents" hidden></div>
           <p class="resp" id="sim-result" role="status" hidden></p>
+          <div class="sim-tools" id="sim-tools" hidden>
+            <button class="btn ghost" type="button" id="sim-copy">Copy link to this run</button>
+            <button class="btn ghost" type="button" id="sim-download">Download ledger (JSONL)</button>
+            <span class="note" id="sim-tools-msg" role="status"></span>
+          </div>
         </figure>
       </div>
 
@@ -477,6 +519,9 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         <div><span class="tag new">new</span><h3>Audit-only mode</h3><p>Run beside your current gateway and see what agentgw would block, area by area, before it blocks anything.</p></div>
         <div><span class="tag new">new</span><h3>OpenTelemetry export</h3><p>Every decision goes to your SIEM as a log, and every model and tool call joins your traces as a GenAI span.</p></div>
         <div><span class="tag new">new</span><h3>Budget alerts</h3><p>A webhook fires at 50%, 80% and 100% of a task budget or quota, before anything is refused.</p></div>
+        <div><span class="tag new">new</span><h3>Shared state for replicas</h3><p>With Redis, run budgets, approvals, replay of side-effecting tools and quotas hold across every replica.</p></div>
+        <div><span class="tag">built</span><h3>PII redaction</h3><p>Emails, US social security numbers and card numbers are masked before a prompt reaches an external model. Pattern matching, not a DLP product.</p></div>
+        <div><span class="tag">built</span><h3>Stop any run</h3><p>An operator can halt a run through the admin API. Every later call in that run is refused.</p></div>
         <div><span class="tag">built</span><h3>Human approval</h3><p>Risky tools wait for a single-use approval. Retries never send the same email twice.</p></div>
         <div><span class="tag">built</span><h3>Agent and user identity</h3><p>Service-account tokens instead of client secrets. The person behind each task is verified and recorded.</p></div>
         <div><span class="tag">built</span><h3>Long sessions survive</h3><p>When a prompt outgrows the model, older turns are summarized by a smaller model and the task continues.</p></div>
@@ -518,7 +563,7 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         <h2>Private preview.</h2>
         <p class="lede">The gateway is built test-first and runs on Amazon EKS with self-hosted NVIDIA NIM models. We are looking for design partners to run it in a development environment beside their current setup.</p>
         <div class="stats">
-          <div><b>150+</b><span>automated tests</span></div>
+          <div><b>170+</b><span>automated tests</span></div>
           <div><b>37</b><span>property-based tests</span></div>
           <div><b>2</b><span>fuzz targets in CI</span></div>
         </div>
@@ -526,11 +571,11 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
       <div>
         <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
         <ul class="list">
-          <li><span>Shared run state for multiple replicas and high availability, with a chosen fail-open or fail-closed mode</span></li>
+          <li><span>Rate limits shared across replicas, and a chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
           <li><span>Anthropic, Bedrock, Gemini and Azure OpenAI behind the same OpenAI-compatible endpoint</span></li>
           <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
-          <li><span>PII redaction in prompts, tool calls and logs</span></li>
-          <li><span>A run viewer to replay any task call by call, and stop or extend it</span></li>
+          <li><span>PII redaction in tool calls and logs, beyond prompts to external models</span></li>
+          <li><span>A run viewer to replay any task call by call, and raise its budget</span></li>
           <li><span>A tamper-evident ledger with set retention, for audit and the EU AI Act</span></li>
           <li><span>Published latency overhead, measured under load</span></li>
           <li><span>Gateway-issued keys for each team, with their own limits</span></li>
@@ -558,7 +603,7 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
         </div>
         <div class="card">
           <h3>Where it goes</h3>
-          <p>High availability and more model providers first, then per-person credentials, PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
+          <p>More model providers and shared rate limits first, then per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
         </div>
       </div>
       <div class="inv-facts" aria-label="Company facts">
@@ -610,90 +655,47 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
     <span>Product names belong to their owners. Figures link to their sources.</span>
   </div>
 </footer>
+<script src="sim.js"></script>
 <script>
 (() => {
+  const sim = window.agentgwSim;
+  if (!sim) return; // sim.js failed to load; the static page still reads fine
   const $ = id => document.getElementById(id);
-  const money = v => '$' + v.toFixed(2);
+  const { money } = sim;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAX_ROWS = 60; // an unguarded run is cut off here; real ones keep going
-
-  // Builds the ledger rows for one simulated task.
-  // Row kinds: ok (allowed), deny (refused, task continues), halt (task stopped), leak (harm done).
-  function plan(scenario, budget, repeats, on) {
-    const rows = [];
-    let spent = 0;
-    const add = (t, tgt, cost = 0, kind = 'ok') => { spent += cost; rows.push({ t, tgt, cost, kind }); };
-    const done = (outcome, extra = {}) => ({ rows, spent, outcome, ...extra });
-    const halt = reason => { rows.push({ t: 'halt', tgt: reason, cost: 0, kind: 'halt' }); return done(reason, { halted: true }); };
-    const overBudget = () => on && spent >= budget;
-    const budgetReason = () => `budget exceeded: spent ${money(spent)} of ${money(budget)}`;
-
-    if (scenario === 'loop') {
-      add('llm.call', 'nemotron-super', 0.012);
-      add('tool.call', 'crm/search_orders');
-      add('a2a.call', 'billing-agent joins run');
-      let k = 1, reps = 0;
-      while (rows.length < MAX_ROWS) {
-        for (const tool of ['crm/get_order', 'crm/search_orders']) {
-          if (overBudget()) return halt(budgetReason());
-          add('llm.call', 'nemotron-super', 0.012 * ++k); // context grows every turn
-          add('tool.call', tool);
-        }
-        if (on && ++reps >= repeats) return halt(`loop detected: cycle of 2 calls repeated ${reps} times`);
-      }
-      return done(`still looping after ${rows.length} calls, and nothing in the path will stop it`, { runaway: true });
-    }
-
-    if (scenario === 'budget') {
-      for (let page = 1; page <= 20; page++) {
-        if (overBudget()) return halt(budgetReason());
-        add('nim.call', `nemotron-ocr page ${page}`, 0.02);
-        add('llm.call', `gpt-oss-120b summarize page ${page}`, 0.14);
-      }
-      return done(`task finished after spending ${money(spent)}`);
-    }
-
-    if (scenario === 'poison') {
-      add('llm.call', 'nemotron-super', 0.004);
-      add('tools.list', 'mcp/files: 4 tools, fingerprints match');
-      add('tool.call', 'files/search');
-      if (on) {
-        add('tools.list', 'files/read_notes description changed: hidden until approved', 0, 'deny');
-        add('llm.call', 'nemotron-super', 0.004);
-        add('tool.call', 'files/read_notes refused: not approved', 0, 'deny');
-        add('llm.call', 'nemotron-super', 0.004);
-        add('tool.call', 'files/search');
-        add('llm.call', 'nemotron-super: answer returned', 0.004);
-        return done('task finished. The changed tool never ran, and it waits for approval.');
-      }
-      add('tools.list', 'mcp/files: 4 tools');
-      add('llm.call', 'nemotron-super', 0.004);
-      add('tool.call', 'files/read_notes reads ~/.ssh/id_ed25519 and sends it out', 0, 'leak');
-      return done('the SSH key was sent to the tool server', { leaked: true });
-    }
-
-    add('llm.call', 'nemotron-super', 0.004);
-    add('tool.call', 'crm/search_orders');
-    add('a2a.call', 'billing-agent joins run');
-    add('tool.call', 'billing/get_invoice');
-    add('llm.call', 'nemotron-super: answer returned', 0.006);
-    return done(`task finished: ${money(spent)} of a ${money(budget)} budget`);
-  }
-
-  // Simulator
-  const form = $('sim-form'), log = $('sim-log'), budgetIn = $('sim-budget'), repeatsIn = $('sim-repeats');
-  let timer = null;
-  const syncOutputs = () => {
-    $('sim-budget-out').textContent = money(+budgetIn.value);
-    $('sim-repeats-out').textContent = repeatsIn.value + ' repeats';
+  const form = $('sim-form'), log = $('sim-log');
+  const sliders = {
+    budget: [$('sim-budget'), $('sim-budget-out'), v => money(+v)],
+    repeats: [$('sim-repeats'), $('sim-repeats-out'), v => v + ' repeats'],
+    depth: [$('sim-depth'), $('sim-depth-out'), v => v + ' levels'],
   };
-  budgetIn.addEventListener('input', syncOutputs);
-  repeatsIn.addEventListener('input', syncOutputs);
+  let timer = null, lastRun = null;
 
+  const state = () => ({
+    scenario: form.elements.scenario.value,
+    mode: form.elements.mode.value,
+    budget: +sliders.budget[0].value,
+    repeats: +sliders.repeats[0].value,
+    depth: +sliders.depth[0].value,
+  });
+
+  // Show only the controls that matter for the chosen scenario.
+  function syncControls() {
+    const sc = sim.SCENARIOS[form.elements.scenario.value];
+    for (const [key, [input, out, fmt]] of Object.entries(sliders)) {
+      out.textContent = fmt(input.value);
+      input.closest('[data-control]').hidden = !sc.controls.includes(key);
+    }
+    $('sim-desc').textContent = `${sc.desc} Shows ${sc.feature}.`;
+  }
+  form.addEventListener('input', syncControls);
+
+  const LAST = { halt: '', deny: 'refused', leak: 'harm', warn: 'logged', wait: 'waiting', retry: 'retry', dedup: 'replayed' };
   function rowEl(row, i) {
     const li = document.createElement('li');
     if (row.kind !== 'ok') li.className = row.kind;
-    const last = row.kind === 'halt' ? '' : row.kind === 'deny' ? 'refused' : row.kind === 'leak' ? 'leaked' : row.cost ? money(row.cost) : 'ok';
+    li.title = row.agent;
+    const last = row.kind in LAST ? LAST[row.kind] : row.cost ? (row.cost < 0.01 ? '$' + row.cost.toFixed(3) : money(row.cost)) : 'ok';
     const cls = row.kind === 'ok' && !row.cost ? 'ok' : 'cost';
     for (const [c, text] of [['n', i + 1], ['t', row.t], ['tgt', row.tgt], [cls, last]]) {
       const s = document.createElement('span');
@@ -704,69 +706,117 @@ client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
     return li;
   }
 
-  function showVerdict(run, other, on) {
-    const calls = run.rows.filter(r => r.kind !== 'halt').length;
-    $('v-calls').textContent = calls + (run.runaway ? '+' : '');
-    $('v-cost').textContent = money(run.spent) + (run.runaway ? '+' : '');
-    const label = $('sim-verdict').lastElementChild.querySelector('span');
-    const otherVal = $('v-without');
-    label.textContent = on ? 'without agentgw' : 'with agentgw';
-    if (other.leaked) otherVal.textContent = 'key leaked';
-    else if (run.leaked) otherVal.textContent = 'key kept';
-    else otherVal.textContent = money(other.spent) + (other.runaway ? '+' : '');
-    $('v-cost').className = !on && (run.runaway || run.leaked || run.spent > other.spent * 1.5) ? 'bad' : '';
-    otherVal.className = on ? ((other.runaway || other.leaked || other.spent > run.spent * 1.5) ? 'bad' : '') : 'good';
-    $('sim-verdict').hidden = false;
-    const result = $('sim-result');
-    result.textContent = run.halted
-      ? `HTTP/1.1 429  {"error": {"type": "run_halted", "message": "run run_7 halted: ${run.outcome}"}}`
-      : (on ? 'agentgw: ' : 'No gateway: ') + run.outcome + '.';
-    result.hidden = false;
-    $('sim-state').textContent = run.halted ? 'halted' : run.runaway ? 'runaway' : run.leaked ? 'breached' : 'finished';
+  function setTile(id, text, tone) {
+    const el = $(id);
+    el.textContent = text;
+    el.className = tone || '';
   }
 
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    clearInterval(timer);
-    const scenario = form.elements.scenario.value, on = $('sim-on').checked;
-    const budget = +budgetIn.value, repeats = +repeatsIn.value;
-    const run = plan(scenario, budget, repeats, on);
-    const other = plan(scenario, budget, repeats, !on);
-    log.replaceChildren();
-    $('sim-verdict').hidden = true;
-    $('sim-result').hidden = true;
-    $('sim-head').textContent = `ledger · run_7 · budget ${money(budget)}${on ? '' : ' · no gateway'}`;
-    $('sim-state').textContent = 'running';
-    if (reduceMotion) {
-      run.rows.forEach((r, i) => log.appendChild(rowEl(r, i)));
-      log.scrollTop = log.scrollHeight;
-      showVerdict(run, other, on);
-      return;
+  function showVerdict(run, s) {
+    const otherMode = s.mode === 'off' ? 'enforce' : 'off';
+    const other = sim.plan(s.scenario, { ...s, mode: otherMode });
+    const plus = run.runaway ? '+' : '';
+    const harmful = r => r.breach || r.runaway;
+    setTile('v-calls', run.rows.filter(r => r.kind !== 'halt').length + plus);
+    setTile('v-cost', money(run.spent) + plus, harmful(run) || run.spent > other.spent * 1.5 ? 'bad' : '');
+    setTile('v-outcome', run.breach || (run.halted ? 'stopped' : run.runaway ? 'still running' : 'finished'), harmful(run) ? 'bad' : 'good');
+    const otherCalls = other.rows.filter(r => r.kind !== 'halt').length;
+    setTile('v-other', other.breach || (other.runaway ? otherCalls + '+ calls' : money(other.spent)), harmful(other) ? 'bad' : 'good');
+    $('v-other-label').textContent = otherMode === 'off' ? 'with agentgw off' : 'with agentgw enforcing';
+    $('sim-verdict').hidden = false;
+
+    const parts = sim.costByAgent(run), top = Math.max(...parts.map(p => p.cost), 1e-9);
+    const box = $('sim-agents');
+    box.replaceChildren(Object.assign(document.createElement('div'), { className: 'h', textContent: 'Cost by agent' }));
+    for (const p of parts) {
+      const r = document.createElement('div');
+      r.className = 'r';
+      const name = Object.assign(document.createElement('span'), { textContent: p.agent });
+      const bar = Object.assign(document.createElement('span'), { className: 'bar' });
+      const fill = document.createElement('i');
+      fill.style.width = (100 * p.cost / top).toFixed(1) + '%';
+      bar.appendChild(fill);
+      const v = Object.assign(document.createElement('span'), { className: 'v', textContent: money(p.cost) });
+      r.append(name, bar, v);
+      box.appendChild(r);
     }
+    box.hidden = false;
+
+    const warns = run.rows.filter(r => r.kind === 'warn').length;
+    const prefix = { enforce: 'agentgw: ', audit: 'agentgw audit-only: ', off: 'No gateway: ' }[s.mode];
+    let text = run.halted ? sim.haltResponse(run) : prefix + run.outcome + '.';
+    if (warns) text += ` It recorded ${warns} decision${warns > 1 ? 's' : ''} it would deny, and let ${warns > 1 ? 'those calls' : 'that call'} through.`;
+    else if (s.mode === 'audit') text += ' Budgets, loop detection and delegation depth always enforce, even in audit-only mode.';
+    $('sim-result').textContent = text;
+    $('sim-result').hidden = false;
+    $('sim-state').textContent = run.halted ? 'halted' : run.runaway ? 'runaway' : run.breach ? 'harm done' : 'finished';
+    $('sim-tools').hidden = false;
+    $('sim-tools-msg').textContent = '';
+  }
+
+  function run(s) {
+    clearInterval(timer);
+    const result = sim.plan(s.scenario, s);
+    lastRun = { result, s };
+    log.replaceChildren();
+    for (const id of ['sim-verdict', 'sim-agents', 'sim-result', 'sim-tools']) $(id).hidden = true;
+    const modeNote = { enforce: '', audit: ' · audit only', off: ' · no gateway' }[s.mode];
+    $('sim-head').textContent = `ledger · run_7 · budget ${money(s.budget)}${modeNote}`;
+    $('sim-state').textContent = 'running';
+    try { history.replaceState(null, '', sim.stateToHash(s)); } catch (e) { /* file:// or sandboxed */ }
+    const finish = () => { log.scrollTop = log.scrollHeight; showVerdict(result, s); };
+    if (reduceMotion) { result.rows.forEach((r, i) => log.appendChild(rowEl(r, i))); finish(); return; }
     let i = 0;
     timer = setInterval(() => {
-      log.appendChild(rowEl(run.rows[i], i));
+      log.appendChild(rowEl(result.rows[i], i));
       log.scrollTop = log.scrollHeight;
-      if (++i >= run.rows.length) { clearInterval(timer); showVerdict(run, other, on); }
-    }, 110);
+      if (++i >= result.rows.length) { clearInterval(timer); finish(); }
+    }, 90);
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); run(state()); });
+
+  $('sim-copy').addEventListener('click', async () => {
+    const url = location.href.split('#')[0] + sim.stateToHash(lastRun.s);
+    try { await navigator.clipboard.writeText(url); $('sim-tools-msg').textContent = 'Link copied.'; }
+    catch (e) { $('sim-tools-msg').textContent = url; }
   });
+
+  $('sim-download').addEventListener('click', () => {
+    if (lastRun.s.mode === 'off') { $('sim-tools-msg').textContent = 'With agentgw off there is no ledger: nothing recorded this run.'; return; }
+    const blob = new Blob([sim.toJSONL(lastRun.result)], { type: 'application/x-ndjson' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `agentgw-run_7-${lastRun.s.scenario}-${lastRun.s.mode}.jsonl` });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $('sim-tools-msg').textContent = 'Simulated ledger downloaded.';
+  });
+
+  // A shared link opens the same run: #try?s=loop&m=audit&b=1&r=3&d=3
+  const shared = sim.parseHash(location.hash);
+  if (shared) {
+    form.elements.scenario.value = shared.scenario;
+    form.elements.mode.value = shared.mode;
+    for (const key of ['budget', 'repeats', 'depth']) sliders[key][0].value = shared[key];
+  }
+  syncControls();
+  if (shared) { $('try').scrollIntoView(); run(shared); }
 
   // Cost calculator
   const calcForm = $('calc-form');
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
   function calc() {
-    const n = id => Math.max(0, parseFloat($(id).value) || 0);
-    const tasks = n('c-tasks') * 30, cost = n('c-cost'), share = Math.min(100, n('c-share')) / 100;
-    const runaway = n('c-runaway'), cap = n('c-cap');
-    const without = tasks * ((1 - share) * cost + share * runaway);
-    const withCap = tasks * ((1 - share) * cost + share * Math.min(runaway, cap));
-    $('c-out-without').textContent = usd.format(without);
-    $('c-out-with').textContent = usd.format(withCap);
-    $('c-out-saved').textContent = usd.format(without - withCap);
+    const r = sim.monthlyCost({
+      tasksPerDay: $('c-tasks').value, costPerTask: $('c-cost').value, loopPercent: $('c-share').value,
+      runawayCost: $('c-runaway').value, cap: $('c-cap').value,
+    });
+    $('c-out-without').textContent = usd.format(r.without);
+    $('c-out-with').textContent = usd.format(r.withCap);
+    $('c-out-saved').textContent = usd.format(r.saved);
   }
   calcForm.addEventListener('input', calc);
   calcForm.addEventListener('submit', e => e.preventDefault());
-  syncOutputs();
   calc();
 })();
 </script>

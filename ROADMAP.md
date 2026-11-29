@@ -16,7 +16,9 @@ Run budgets, loop detection, MCP tool pinning, quotas per agent and person,
 rate limits, guardrail checks, human approval, agent and user identity,
 canary routing, retries with backoff, response cache, GPU-aware routing,
 long-session summarizing, governed document AI, audit-only mode,
-OpenTelemetry export, budget alerts, and a signed Helm chart.
+OpenTelemetry export, budget alerts, shared run state across replicas
+through Redis, PII redaction for prompts to external models, stopping a run
+through the admin API, and a signed Helm chart.
 The [site](https://devopsarchaeologist.github.io/agentgw/) describes each one.
 
 ## Now: ready for production traffic
@@ -26,8 +28,8 @@ items come before any new controls.
 
 | Item | Why |
 |---|---|
-| **High availability.** Shared run state across replicas, so budgets and loop detection hold when a request lands on any replica. | Today one replica means one point of failure for every agent. |
-| **Chosen failure mode.** Per route, fail closed (refuse) or fail open (pass and record) when the gateway or its state store is unhealthy. | Buyers ask this first. Safety-critical tools and low-risk chat need different answers. |
+| **High availability, finished.** Shared run state through Redis is built. Next: rate limits shared across replicas (they are per replica today), and failover guidance for the Redis deployment. | Without both, a multi-replica gateway can still allow more traffic than a rate limit says. |
+| **Chosen failure mode.** Per route, fail closed (refuse, as today) or fail open (pass and record) when the shared state store is unhealthy. | Buyers ask this first. Safety-critical tools and low-risk chat need different answers. |
 | **More model APIs.** Anthropic, Amazon Bedrock, Google Gemini and Azure OpenAI behind the same OpenAI-compatible endpoint, with the same budgets. | Only OpenAI-compatible APIs work today. Most teams use more than one provider. |
 | **Published overhead.** Added latency at p50 and p99, measured under load, with the benchmark in the repository. | Competing gateways publish their numbers. Without ours, buyers assume the worst. |
 | **Supply-chain proof.** A software bill of materials and signed build provenance for every image and chart, and pinned dependencies. | A popular open-source LLM gateway shipped malicious releases through PyPI in March 2026. A gateway holds every provider key, so this matters more than for most software. |
@@ -37,9 +39,9 @@ items come before any new controls.
 | Item | Why |
 |---|---|
 | **Per-person credentials.** Tools act with the user's own permissions through OAuth token exchange (RFC 8693). Permissions can only shrink at each hand-off between agents. | Agents that run with broad shared credentials are a common cause of incidents. Token exchange records the chain of who acted for whom; narrowing at every hop is the part nobody enforces yet. |
-| **PII redaction.** Redact personal data in prompts, tool arguments and tool results, or only in logs and exported traces. | Teams cannot send ledger data to their SIEM if it holds customer data. |
+| **Wider PII redaction.** Prompts to external models are redacted today. Extend it to tool arguments, tool results, logs and exported traces, and to more kinds of personal data. | Teams cannot send ledger data to their SIEM if it holds customer data. |
 | **Tamper-evident ledger.** Hash-chained ledger entries, a retention setting and an export. | The EU AI Act asks high-risk systems to keep automatic logs for at least six months. Auditors want proof that logs were not edited. |
-| **Run viewer.** Replay any task call by call, then stop it, raise its budget or let it resume. | Teams report that finding the cause of an agent incident often takes more than a day. A halted task today can only be retried from the start. |
+| **Run viewer.** Replay any task call by call, raise its budget or let it resume. Stopping a run already works through the admin API. | Teams report that finding the cause of an agent incident often takes more than a day. A halted task today can only be retried from the start. |
 | **Team keys.** Gateway-issued keys for each team, each with its own limits, models and tools. | Platform teams want to hand out access without sharing provider keys. |
 
 ## Next: model deployment
