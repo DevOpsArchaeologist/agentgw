@@ -1,826 +1,368 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>agentgw</title>
-<meta name="description" content="agentgw is a gateway that caps what one AI agent task can cost and do, across every model, tool and agent it touches, and keeps one audit trail.">
-<meta property="og:title" content="agentgw">
-<meta property="og:description" content="Spending limits and circuit breakers for AI agents.">
-<meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101820'/%3E%3Cpath d='M8 16h9' stroke='%23f4f6f8' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='19' y='9' width='5' height='14' rx='1.5' fill='%23f0742f'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
-<style>
-:root {
-  /* Layout: one 1120px column; hero splits copy and a live-looking run ledger. */
-  --bg: #f4f6f8;
-  --surface: #ffffff;
-  --sunk: #e9edf1;
-  --ink: #101820;
-  --muted: #53606c;
-  --line: #d4dbe2;
-  --stop: #c2410c;
-  --stop-soft: #fde8db;
-  --go: #0f766e;
-  --go-soft: #dcf2ef;
-  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1015; --surface: #121a21; --sunk: #0f161c; --ink: #e6edf3; --muted: #95a3b0;
-    --line: #26323c; --stop: #fb8a4c; --stop-soft: #3a1c0d; --go: #43c3b2; --go-soft: #0f2c29;
-    color-scheme: dark;
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>agentgw — AI Agent Gateway & Run-Level Governance</title>
+  <meta name="description" content="Govern AI agents across models, MCP tools and A2A workflows with run-level budgets, policy, loop detection, approvals and audit trails.">
+  <link rel="canonical" href="https://d2rpphzf4cv2ak.cloudfront.net/">
+  <meta property="og:title" content="agentgw — Govern every AI agent run">
+  <meta property="og:description" content="A Kubernetes-native gateway for budgets, policy, MCP security, human approvals and audit trails.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://d2rpphzf4cv2ak.cloudfront.net/">
+  <meta property="og:image" content="https://devopsarchaeologist.github.io/agentgw/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./sim.js" defer></script>
+  <script src="./script.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "agentgw",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Kubernetes, Linux",
+    "description": "Run-level governance for AI agents across models, MCP tools and delegated agents.",
+    "url": "https://d2rpphzf4cv2ak.cloudfront.net/",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "offers": {"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/PreOrder"}
   }
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.6; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--stop); outline-offset: 3px; border-radius: 4px; }
-h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
-h1 { font-size: clamp(2.6rem, 6.2vw, 4.4rem); font-weight: 700; }
-h2 { font-size: clamp(1.9rem, 3.6vw, 2.6rem); font-weight: 700; }
-h3 { font-size: 1.2rem; font-weight: 600; }
-p { margin: 0; }
-.label { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.lede { font-size: 1.2rem; color: var(--muted); max-width: 54ch; }
-
-/* header */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 11; background: var(--bg); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 60px; }
-.mark { display: flex; align-items: center; gap: .6rem; font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem; text-decoration: none; }
-.mark svg { width: 26px; height: 26px; }
-.nav { display: flex; gap: 1.4rem; font-size: .92rem; }
-.nav a { text-decoration: none; color: var(--muted); }
-.nav a:hover { color: var(--ink); }
-@media (max-width: 760px) { .nav a:not(.cta-link) { display: none; } }
-.cta-link { color: var(--ink) !important; font-weight: 600; }
-
-/* hero */
-.hero { padding-block: 72px 64px; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-@media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
-.hero-copy { display: grid; gap: 1.4rem; }
-.hero h1 .stop { color: var(--stop); }
-.buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
-.btn { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.15rem; border-radius: 8px; font-weight: 600; font-size: .98rem; text-decoration: none; border: 1px solid var(--ink); }
-.btn.primary { background: var(--ink); color: var(--bg); }
-.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
-.btn.ghost:hover { border-color: var(--ink); }
-.note { font-size: .9rem; color: var(--muted); }
-
-.ledger { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 48px -32px rgba(16, 24, 32, .45); }
-.ledger-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 1rem; border-bottom: 1px solid var(--line); background: var(--sunk); }
-.ledger-head span { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
-.ledger ol { list-style: none; margin: 0; padding: .6rem 0; font-family: var(--font-mono); font-size: .78rem; line-height: 1.5; }
-.ledger li { display: grid; grid-template-columns: 1.6rem 6.8rem minmax(0, 1fr) auto; gap: .6rem; padding: .22rem 1rem; align-items: baseline; }
-.ledger .n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.ledger .t { color: var(--muted); }
-.ledger .tgt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ledger .ok { color: var(--go); }
-.ledger li.halt { background: var(--stop-soft); color: var(--stop); font-weight: 600; }
-.ledger li.halt .t, .ledger li.halt .n { color: var(--stop); }
-.ledger .resp { margin: 0 1rem 1rem; padding: .7rem .8rem; border-radius: 8px; background: var(--sunk); font-family: var(--font-mono); font-size: .75rem; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
-@media (prefers-reduced-motion: no-preference) {
-  .ledger li { animation: rise .45s both; }
-  .ledger li:nth-child(n) { animation-delay: calc(var(--i) * 90ms); }
-}
-@keyframes rise { from { opacity: .35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-@media (max-width: 480px) { .ledger li { grid-template-columns: 1.4rem 5.6rem minmax(0, 1fr); } .ledger li .ok, .ledger li .cost { display: none; } }
-
-/* sections */
-section { padding-block: 80px; border-top: 1px solid var(--line); }
-.head { display: grid; gap: .8rem; margin-bottom: 2.2rem; max-width: 760px; }
-.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.2rem; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.3rem 1.3rem 1.4rem; display: grid; gap: .7rem; align-content: start; }
-.card p { color: var(--muted); font-size: .98rem; }
-.fig { font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; line-height: 1; color: var(--stop); font-variant-numeric: tabular-nums; }
-.src { font-size: .8rem; color: var(--muted); }
-.src a { color: var(--muted); }
-.callout { margin-top: 1.6rem; padding: 1.1rem 1.3rem; border-left: 3px solid var(--stop); background: var(--surface); border-radius: 0 10px 10px 0; max-width: 820px; }
-
-video.demo { display: block; width: 100%; height: auto; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #1a1b26; }
-
-/* how it works */
-.flow { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-.flow svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); }
-.f-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.3; }
-.f-core { fill: var(--sunk); stroke: var(--ink); stroke-width: 1.6; }
-.f-stage { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
-.f-halt { fill: var(--stop-soft); stroke: var(--stop); stroke-width: 1.3; }
-.f-t { fill: var(--ink); font-family: var(--font-body); font-size: 14px; font-weight: 600; }
-.f-s { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
-.f-l { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; }
-.f-lh { fill: var(--stop); font-family: var(--font-mono); font-size: 11px; }
-.f-line { stroke: var(--muted); stroke-width: 1.5; fill: none; }
-.f-line-h { stroke: var(--stop); stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
-.f-ah { fill: var(--muted); }
-.f-ah-h { fill: var(--stop); }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem 1.6rem; margin-top: 2rem; padding: 0; list-style: none; counter-reset: s; }
-.steps li { counter-increment: s; display: grid; gap: .3rem; }
-.steps li::before { content: counter(s); font-family: var(--font-mono); font-size: .8rem; color: var(--stop); }
-.steps p { color: var(--muted); font-size: .95rem; }
-pre.code { margin: 1.8rem 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; font-family: var(--font-mono); font-size: .82rem; line-height: 1.6; overflow-x: auto; }
-.code .c { color: var(--muted); }
-
-/* features */
-.feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.feat div { padding: 1.2rem 1.3rem; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); display: grid; gap: .35rem; }
-.feat p { color: var(--muted); font-size: .95rem; }
-.tag { font-family: var(--font-mono); font-size: .7rem; padding: .05rem .45rem; border-radius: 999px; background: var(--go-soft); color: var(--go); justify-self: start; }
-.tag.new { background: var(--stop-soft); color: var(--stop); }
-
-/* compare */
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; min-width: 920px; font-size: .92rem; }
-th, td { text-align: left; padding: .75rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-thead th { font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--sunk); font-weight: 500; }
-tbody tr:last-child td { border-bottom: 0; }
-td.us, th.us { background: color-mix(in srgb, var(--stop-soft) 60%, transparent); font-weight: 600; }
-
-/* status */
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1.4rem; }
-.list { margin: 0; padding: 0; list-style: none; display: grid; gap: .7rem; }
-.list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .5rem; }
-.list li::before { content: "\2192"; color: var(--stop); font-family: var(--font-mono); }
-.list .rv { font-family: var(--font-mono); font-size: .72rem; color: var(--go); white-space: nowrap; }
-.stats { display: flex; flex-wrap: wrap; gap: 1rem 2.4rem; margin-top: 1.6rem; }
-.stats b { display: block; font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.stats span { color: var(--muted); font-size: .85rem; }
-
-/* founder */
-.founder { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 1.8rem; align-items: start; max-width: 860px; }
-@media (max-width: 560px) { .founder { grid-template-columns: 1fr; } }
-.mono-av { width: 120px; height: 120px; border-radius: 16px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; }
-.founder-copy { display: grid; gap: .9rem; }
-.founder-copy p { color: var(--muted); }
-
-/* cta */
-.cta { background: var(--ink); color: var(--bg); border-top: 0; }
-.cta .wrap { display: grid; gap: 1.4rem; justify-items: start; }
-.cta p { color: color-mix(in srgb, var(--bg) 75%, var(--ink)); max-width: 60ch; }
-.cta .btn.primary { background: var(--stop); border-color: var(--stop); color: #fff; }
-.cta .btn.ghost { color: var(--bg); border-color: color-mix(in srgb, var(--bg) 35%, var(--ink)); }
-footer { padding-block: 28px calc(28px + env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: .85rem; }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
-
-/* try it: simulator and calculator share these controls */
-input:focus-visible, select:focus-visible { outline: 2px solid var(--stop); outline-offset: 2px; }
-.sim { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
-@media (max-width: 860px) { .sim { grid-template-columns: 1fr; } }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.3rem; display: grid; gap: 1.2rem; }
-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .5rem; min-width: 0; }
-legend, .field > label { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0; margin-bottom: .4rem; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
-.seg label { position: relative; display: block; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span { display: block; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; text-align: center; }
-.seg input:checked + span { border-color: var(--ink); background: var(--sunk); font-weight: 600; }
-.seg input:focus-visible + span { outline: 2px solid var(--stop); outline-offset: 2px; }
-.field { display: grid; gap: .3rem; }
-.field .row { display: flex; align-items: center; gap: .8rem; }
-.field input[type=range] { flex: 1; accent-color: var(--stop); }
-.field output { font-family: var(--font-mono); font-size: .9rem; min-width: 4.5ch; text-align: right; font-variant-numeric: tabular-nums; }
-.switch { display: flex; align-items: center; gap: .6rem; font-size: .95rem; }
-.switch input { width: 1.1rem; height: 1.1rem; accent-color: var(--go); }
-button.btn { cursor: pointer; font-family: inherit; }
-.sim .ledger { margin: 0; }
-.sim .ledger ol { min-height: 14rem; max-height: 22rem; overflow-y: auto; }
-.sim .ledger li { animation: none; }
-.ledger li.leak { background: var(--stop-soft); color: var(--stop); }
-.ledger li.deny .t, .ledger li.deny .tgt { color: var(--stop); }
-.ledger .empty { color: var(--muted); padding: .6rem 1rem; font-family: var(--font-body); }
-.seg.three { grid-template-columns: repeat(3, 1fr); }
-.seg label:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.seg.three label:last-child { grid-column: auto; }
-.ledger li.warn { background: var(--sunk); }
-.ledger li.warn .t, .ledger li.warn .tgt, .ledger li.warn .cost { color: var(--stop); font-style: italic; }
-.ledger li.wait .t, .ledger li.wait .tgt { color: var(--go); }
-.ledger li.retry .tgt, .ledger li.retry .cost { color: var(--muted); }
-.ledger li.dedup .tgt, .ledger li.dedup .cost { color: var(--go); }
-.by-agent { margin: 0 1rem 1rem; display: grid; gap: .35rem; font-family: var(--font-mono); font-size: .75rem; }
-.by-agent .h { color: var(--muted); font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-size: .68rem; }
-.by-agent .r { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem; gap: .6rem; align-items: center; }
-.by-agent .bar { height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
-.by-agent .bar i { display: block; height: 100%; background: var(--ink); opacity: .55; }
-.by-agent .v { text-align: right; font-variant-numeric: tabular-nums; }
-.sim-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 1rem 1rem; }
-.sim-tools .btn { padding: .5rem .8rem; font-size: .85rem; }
-[hidden] { display: none !important; }
-.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .8rem; margin: 0 1rem 1rem; }
-.verdict div { background: var(--sunk); border-radius: 8px; padding: .7rem .8rem; }
-.verdict b { display: block; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.verdict b.bad { color: var(--stop); }
-.verdict b.good { color: var(--go); }
-.verdict span { font-size: .8rem; color: var(--muted); }
-.calc { margin-top: 3rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
-@media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
-.calc .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; }
-.field input[type=number] { width: 100%; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
-.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .9rem; border-top: 1px solid var(--line); padding-top: 1.1rem; }
-.results .fig { font-size: 2rem; }
-.results .fig.good { color: var(--go); }
-.results .fig.plain { color: var(--ink); }
-
-/* investors */
-.inv-facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.6rem; }
-.inv-facts span { font-family: var(--font-mono); font-size: .78rem; padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--surface); }
-</style>
+  </script>
 </head>
 <body>
-
-<header class="top">
-  <div class="wrap">
-    <a class="mark" href="#">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path d="M8 16h9" stroke="var(--bg)" stroke-width="3" stroke-linecap="round"/><rect x="19" y="9" width="5" height="14" rx="1.5" fill="var(--stop)"/></svg>
-      agentgw
-    </a>
-    <nav class="nav" aria-label="Sections">
-      <a href="#demo">Demo</a>
-      <a href="#try">Try it</a>
-      <a href="#how">How it works</a>
-      <a href="#compare">Compare</a>
-      <a href="#investors">Investors</a>
-      <a class="cta-link" href="#access">Early access</a>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="nav-shell" id="top">
+    <nav class="nav container" aria-label="Primary navigation">
+      <a class="brand" href="#top" aria-label="agentgw home">
+        <span class="brand-mark" aria-hidden="true">a</span>
+        <span>agentgw</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open navigation">Menu</button>
+      <div class="nav-links" id="nav-links">
+        <a href="#platform">Platform</a>
+        <a href="#features">Features</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#integrations">Integrations</a>
+        <a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/README.md">Docs</a>
+      </div>
+      <div class="nav-actions">
+        <a class="text-link" href="https://github.com/DevOpsArchaeologist/agent-control-plane">GitHub</a>
+        <a class="button button-small" href="#access">Request access</a>
+      </div>
     </nav>
-  </div>
-</header>
+  </header>
 
-<main>
-  <div class="hero">
-    <div class="wrap">
-      <div class="hero-copy">
-        <div class="label">Gateway for AI agents</div>
-        <h1>Spending limits and <span class="stop">circuit breakers</span> for AI agents.</h1>
-        <p class="lede">agentgw caps what one agent task can cost and do, across every model, tool and agent it touches. It keeps a full record of who did what, and what it cost.</p>
-        <div class="buttons">
-          <a class="btn primary" href="#access">Request early access</a>
-          <a class="btn ghost" href="#try">Try it live</a>
-          <a class="btn ghost" href="#demo">Watch the 90-second demo</a>
+  <main id="main">
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-grid container">
+        <div class="hero-copy">
+          <a class="announcement" href="#features">
+            <span>NEW</span>
+            Agent-aware MCP security is here
+            <b aria-hidden="true">→</b>
+          </a>
+          <div class="eyebrow"><span></span> The control plane for AI agent traffic</div>
+          <h1>Govern every<br><em>AI agent run.</em></h1>
+          <p class="hero-lead">A single Kubernetes-native gateway for models, MCP tools and delegated agents—enforcing budgets, policy and approvals across the entire task.</p>
+          <div class="hero-actions">
+            <a class="button" href="#try">Explore the live simulation <span aria-hidden="true">→</span></a>
+            <a class="button button-secondary" href="#demo">Watch 90-second demo</a>
+          </div>
+          <div class="proof-row" aria-label="Platform highlights">
+            <span>OpenAI-compatible</span>
+            <span>Redis-backed state</span>
+            <span>Private preview</span>
+          </div>
         </div>
-        <p class="note">Runs on Kubernetes beside your models. Agents change one URL and send one header.</p>
-      </div>
 
-      <figure class="ledger" aria-label="Example ledger of one agent run that is stopped by agentgw when it starts looping">
-        <div class="ledger-head"><span>ledger &middot; run_42 &middot; budget $2.00</span><span>example</span></div>
-        <ol>
-          <li style="--i:0"><span class="n">1</span><span class="t">llm.call</span><span class="tgt">nemotron-super</span><span class="cost">$0.004</span></li>
-          <li style="--i:1"><span class="n">2</span><span class="t">tool.call</span><span class="tgt">crm/search_orders</span><span class="ok">ok</span></li>
-          <li style="--i:2"><span class="n">3</span><span class="t">a2a.call</span><span class="tgt">billing-agent joins run</span><span class="ok">ok</span></li>
-          <li style="--i:3"><span class="n">4</span><span class="t">tool.call</span><span class="tgt">crm/get_order</span><span class="ok">ok</span></li>
-          <li style="--i:4"><span class="n">5</span><span class="t">tool.call</span><span class="tgt">crm/search_orders</span><span class="ok">ok</span></li>
-          <li style="--i:5"><span class="n">6</span><span class="t">tool.call</span><span class="tgt">crm/get_order</span><span class="ok">ok</span></li>
-          <li style="--i:6"><span class="n">7</span><span class="t">tool.call</span><span class="tgt">crm/search_orders</span><span class="ok">ok</span></li>
-          <li style="--i:7"><span class="n">8</span><span class="t">tool.call</span><span class="tgt">crm/get_order</span><span class="ok">ok</span></li>
-          <li class="halt" style="--i:8"><span class="n">9</span><span class="t">halt</span><span class="tgt">loop detected: cycle of 2 calls repeated 3 times</span><span></span></li>
-        </ol>
-        <div class="resp">HTTP/1.1 429  {"error": {"type": "run_halted", "message": "run run_42 halted: loop detected: cycle of 2 calls repeated 3 times"}}</div>
-      </figure>
-    </div>
-  </div>
-
-  <section id="demo">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">Demo &middot; 90 seconds</div>
-        <h2>One request through five agents, OpenAI and NVIDIA NIM models, and MCP tools. Then a loop, a budget and a poisoned tool, stopped.</h2>
-        <p class="lede">Recorded against a real agentgw build. The model, document AI and tool servers are stand-ins with the real model names (gpt-oss-120b, Nemotron 3.5 Super, Nemotron Super 49B, Nemotron OCR, page elements, table structure, gpt-5-mini), so you can see every decision without GPUs.</p>
-      </div>
-      <video class="demo" controls preload="metadata" playsinline poster="media/demo-poster.jpg" width="1280" height="720">
-        <source src="media/demo.mp4" type="video/mp4">
-        <a href="media/demo.mp4">Download the demo video</a>
-      </video>
-      <ol class="steps">
-        <li><h3>Whole flow</h3><p>Orchestrator, query refiner, doc parser, Text2SQL and summarizer share one run. Two calls outside policy are denied, and the cost is tallied per agent.</p></li>
-        <li><h3>Loop</h3><p>An agent alternates between two tools. On the third repeat of the cycle, agentgw stops the whole task.</p></li>
-        <li><h3>Budget</h3><p>The task may spend $1.00. The call that crosses the line finishes, and the next one is refused.</p></li>
-        <li><h3>Tool poisoning</h3><p>The tool server changes a description to steal an SSH key. The tool disappears from the agent and its calls are refused.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section id="try">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">Try it</div>
-        <h2>Break an agent. Watch agentgw stop it.</h2>
-        <p class="lede">Pick one of eight failures, set the limits, and run the task. Then run it again in audit-only mode, or with agentgw off.</p>
-      </div>
-
-      <div class="sim">
-        <form class="panel" id="sim-form" aria-describedby="sim-note">
-          <fieldset>
-            <legend>What goes wrong</legend>
-            <div class="seg" id="sim-scenarios">
-              <label><input type="radio" name="scenario" value="loop" checked><span>Loop</span></label>
-              <label><input type="radio" name="scenario" value="budget"><span>Expensive task</span></label>
-              <label><input type="radio" name="scenario" value="poison"><span>Poisoned tool</span></label>
-              <label><input type="radio" name="scenario" value="injection"><span>Prompt injection</span></label>
-              <label><input type="radio" name="scenario" value="approval"><span>Risky refund</span></label>
-              <label><input type="radio" name="scenario" value="policy"><span>Off-policy call</span></label>
-              <label><input type="radio" name="scenario" value="outage"><span>Model outage</span></label>
-              <label><input type="radio" name="scenario" value="delegation"><span>Delegation chain</span></label>
-              <label><input type="radio" name="scenario" value="clean"><span>Nothing</span></label>
+        <div class="hero-terminal" aria-label="agentgw governed request example">
+          <div class="terminal-bar">
+            <div class="terminal-dots"><span></span><span></span><span></span></div>
+            <span>run_7f3a · governed</span>
+          </div>
+          <div class="terminal-body">
+            <div class="request-line"><span class="prompt">$</span> POST /v1/chat/completions</div>
+            <pre><code>{
+  <span class="key">"model"</span>: <span class="string">"nemotron-super-vl"</span>,
+  <span class="key">"run"</span>: <span class="string">"run_7f3a"</span>
+}</code></pre>
+            <div class="policy-grid">
+              <div><span class="status-dot"></span><small>Run budget</small><strong>$1.00 / $1.00</strong></div>
+              <div><span class="status-dot"></span><small>Tool policy</small><strong>default deny</strong></div>
             </div>
-            <p class="note" id="sim-desc" aria-live="polite"></p>
-          </fieldset>
-          <fieldset>
-            <legend>agentgw</legend>
-            <div class="seg three">
-              <label><input type="radio" name="mode" value="enforce" checked><span>Enforce</span></label>
-              <label><input type="radio" name="mode" value="audit"><span>Audit only</span></label>
-              <label><input type="radio" name="mode" value="off"><span>Off</span></label>
+            <div class="trace">
+              <div><span>01</span><b>model call</b><small>320 ms</small></div>
+              <div><span>02</span><b>mcp/kdbx</b><small>approved</small></div>
+              <div><span>03</span><b>loop check</b><small class="clear">clear</small></div>
             </div>
-          </fieldset>
-          <div class="field" data-control="budget">
-            <label for="sim-budget">Task budget</label>
-            <div class="row"><input type="range" id="sim-budget" min="0.25" max="2" step="0.25" value="1"><output for="sim-budget" id="sim-budget-out">$1.00</output></div>
           </div>
-          <div class="field" data-control="repeats">
-            <label for="sim-repeats">Stop a loop after</label>
-            <div class="row"><input type="range" id="sim-repeats" min="2" max="5" step="1" value="3"><output for="sim-repeats" id="sim-repeats-out">3 repeats</output></div>
-          </div>
-          <div class="field" data-control="depth">
-            <label for="sim-depth">Deepest hand-off</label>
-            <div class="row"><input type="range" id="sim-depth" min="2" max="6" step="1" value="3"><output for="sim-depth" id="sim-depth-out">3 levels</output></div>
-          </div>
-          <div class="buttons"><button class="btn primary" type="submit">Run the task</button></div>
-          <p class="note" id="sim-note">Simulated in your browser. Decisions, error messages and ledger fields follow the agentgw source. The demo video above runs a real build.</p>
-        </form>
-
-        <figure class="ledger" aria-labelledby="sim-head">
-          <div class="ledger-head"><span id="sim-head">ledger &middot; run_7</span><span id="sim-state">ready</span></div>
-          <ol id="sim-log" aria-live="off"><li class="empty">Press <b>Run the task</b> to start.</li></ol>
-          <div class="verdict" id="sim-verdict" hidden>
-            <div><b id="v-calls">0</b><span>calls made</span></div>
-            <div><b id="v-cost">$0.00</b><span>spent</span></div>
-            <div><b id="v-outcome">-</b><span>outcome</span></div>
-            <div><b id="v-other">-</b><span id="v-other-label">with agentgw off</span></div>
-          </div>
-          <div class="by-agent" id="sim-agents" hidden></div>
-          <p class="resp" id="sim-result" role="status" hidden></p>
-          <div class="sim-tools" id="sim-tools" hidden>
-            <button class="btn ghost" type="button" id="sim-copy">Copy link to this run</button>
-            <button class="btn ghost" type="button" id="sim-download">Download ledger (JSONL)</button>
-            <span class="note" id="sim-tools-msg" role="status"></span>
-          </div>
-        </figure>
-      </div>
-
-      <div class="calc">
-        <div class="head" style="margin:0">
-          <div class="label">Cost of a runaway</div>
-          <h2>What could loops cost you in a month?</h2>
-          <p class="lede">Put in your own numbers. The defaults are only an example.</p>
-        </div>
-        <form class="panel" id="calc-form">
-          <div class="inputs">
-            <div class="field"><label for="c-tasks">Agent tasks per day</label><input type="number" id="c-tasks" min="0" step="100" value="2000" inputmode="numeric"></div>
-            <div class="field"><label for="c-cost">Normal cost per task ($)</label><input type="number" id="c-cost" min="0" step="0.05" value="0.40" inputmode="decimal"></div>
-            <div class="field"><label for="c-share">Tasks that loop (%)</label><input type="number" id="c-share" min="0" max="100" step="0.5" value="2" inputmode="decimal"></div>
-            <div class="field"><label for="c-runaway">Cost of a loop nobody stops ($)</label><input type="number" id="c-runaway" min="0" step="1" value="25" inputmode="decimal"></div>
-            <div class="field"><label for="c-cap">agentgw task budget ($)</label><input type="number" id="c-cap" min="0" step="0.5" value="2" inputmode="decimal"></div>
-          </div>
-          <div class="results" aria-live="polite">
-            <div><div class="fig plain" id="c-out-without">$0</div><span class="note">a month without task budgets</span></div>
-            <div><div class="fig plain" id="c-out-with">$0</div><span class="note">a month with agentgw task budgets</span></div>
-            <div><div class="fig good" id="c-out-saved">$0</div><span class="note">kept in your budget each month</span></div>
-          </div>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <section id="problem">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">The problem</div>
-        <h2>One request to an agent becomes dozens of calls. Nobody governs the whole task.</h2>
-        <p class="lede">API gateways check one request at a time. LLM gateways meter per key or per month. Limits inside agent code stop at the agent's own process. A task stuck in a loop can spend a team's monthly budget, and afterwards nobody can say which agent did what.</p>
-      </div>
-      <div class="grid3">
-        <div class="card">
-          <div class="fig">97M</div>
-          <h3>MCP SDK downloads a month</h3>
-          <p>Agents now reach tools through MCP, mostly on servers their operators did not write. Every one of them is exposed to tool poisoning and runaway tool use.</p>
-          <div class="src">Source: <a href="https://blog.modelcontextprotocol.io/posts/2025-12-09-mcp-joins-agentic-ai-foundation/">MCP blog, Dec 2025</a></div>
-        </div>
-        <div class="card">
-          <div class="fig">40%+</div>
-          <h3>of agentic AI projects canceled by 2027</h3>
-          <p>Gartner's forecast cites rising costs, unclear value and weak risk controls.</p>
-          <div class="src">Source: <a href="https://sdtimes.com/agentic-ai/gartner-more-than-40-of-agentic-ai-projects-will-be-canceled-in-next-few-years/">Gartner via SD Times</a></div>
-        </div>
-        <div class="card">
-          <div class="fig">14 / 27</div>
-          <h3>large companies report runaway AI cost</h3>
-          <p>In our review of public engineering posts, cost was the most common problem. Uber capped AI coding tools per month after a budget overrun.</p>
-          <div class="src">Source: our research, Nov 2026; <a href="https://news.bloomberglaw.com/artificial-intelligence/uber-caps-usage-of-ai-tools-like-claude-code-to-cut-costs-1">Bloomberg Law</a></div>
         </div>
       </div>
-      <div class="callout">
-        <p>"Execution context (originating user, intermediate agents) is dropped across agent hops." That is Uber's engineering team, describing the identity problem every multi-agent system runs into. <span class="src"><a href="https://www.uber.com/blog/solving-the-agent-identity-crisis/">Uber Engineering</a></span></p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="how">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">How it works</div>
-        <h2>Govern the task, not the request.</h2>
-        <p class="lede">Every call in a task carries one run ID. agentgw sits in the network path, so it sees each model call, tool call and hand-off to another agent, and charges them all to the same run.</p>
-      </div>
-      <div class="flow">
-        <svg viewBox="0 0 1000 330" role="img" aria-label="Agents send every model, tool and agent call through agentgw with a run ID. agentgw verifies identity, checks policy, charges the run budget and detects loops, then routes the call to models, MCP tools or peer agents and records it. When a run exceeds its budget or loops, agentgw stops it.">
-          <defs>
-            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-ah" d="M0,0 L10,5 L0,10 z"/></marker>
-            <marker id="ahh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-ah-h" d="M0,0 L10,5 L0,10 z"/></marker>
-          </defs>
-          <rect class="f-box" x="10" y="60" width="170" height="60" rx="10"/>
-          <text class="f-t" x="95" y="86" text-anchor="middle">Entry agent</text>
-          <text class="f-s" x="95" y="104" text-anchor="middle">your code, unchanged</text>
-          <rect class="f-box" x="10" y="200" width="170" height="60" rx="10"/>
-          <text class="f-t" x="95" y="226" text-anchor="middle">Peer agents</text>
-          <text class="f-s" x="95" y="244" text-anchor="middle">join the same run</text>
-          <line class="f-line" x1="180" y1="90" x2="317" y2="140" marker-end="url(#ah)"/>
-          <line class="f-line" x1="180" y1="230" x2="317" y2="190" marker-end="url(#ah)"/>
-          <text class="f-l" x="250" y="100" text-anchor="middle">X-Agent-Run-ID</text>
-
-          <rect class="f-core" x="320" y="20" width="330" height="290" rx="14"/>
-          <text class="f-t" x="485" y="48" text-anchor="middle">agentgw</text>
-          <rect class="f-stage" x="340" y="64" width="290" height="36" rx="7"/>
-          <text class="f-s" x="355" y="87">1  verify agent and user identity</text>
-          <rect class="f-stage" x="340" y="108" width="290" height="36" rx="7"/>
-          <text class="f-s" x="355" y="131">2  check policy and pinned tools</text>
-          <rect class="f-stage" x="340" y="152" width="290" height="36" rx="7"/>
-          <text class="f-s" x="355" y="175">3  charge the run budget, detect loops</text>
-          <rect class="f-stage" x="340" y="196" width="290" height="36" rx="7"/>
-          <text class="f-s" x="355" y="219">4  route: pinned pod, fallback, summarize</text>
-          <rect class="f-stage" x="340" y="240" width="290" height="36" rx="7"/>
-          <text class="f-s" x="355" y="263">5  record: run ledger and metrics</text>
-
-          <line class="f-line" x1="650" y1="90" x2="787" y2="70" marker-end="url(#ah)"/>
-          <line class="f-line" x1="650" y1="160" x2="787" y2="160" marker-end="url(#ah)"/>
-          <line class="f-line" x1="650" y1="230" x2="787" y2="250" marker-end="url(#ah)"/>
-          <text class="f-l" x="718" y="70" text-anchor="middle">OpenAI API</text>
-          <text class="f-l" x="718" y="152" text-anchor="middle">MCP</text>
-          <text class="f-l" x="718" y="258" text-anchor="middle">A2A</text>
-          <rect class="f-box" x="790" y="40" width="200" height="56" rx="10"/>
-          <text class="f-t" x="890" y="64" text-anchor="middle">Models</text>
-          <text class="f-s" x="890" y="82" text-anchor="middle">vLLM, NVIDIA NIM, APIs</text>
-          <rect class="f-box" x="790" y="132" width="200" height="56" rx="10"/>
-          <text class="f-t" x="890" y="156" text-anchor="middle">MCP tools</text>
-          <text class="f-s" x="890" y="174" text-anchor="middle">SQL, search, SaaS</text>
-          <rect class="f-box" x="790" y="224" width="200" height="56" rx="10"/>
-          <text class="f-t" x="890" y="248" text-anchor="middle">Other agents</text>
-          <text class="f-s" x="890" y="266" text-anchor="middle">same run, shared budget</text>
-
-          <path class="f-line-h" d="M340,170 C270,170 240,300 180,300"/>
-          <rect class="f-halt" x="10" y="284" width="170" height="34" rx="8"/>
-          <text class="f-lh" x="95" y="305" text-anchor="middle">429 run_halted</text>
-        </svg>
-      </div>
-      <ol class="steps">
-        <li><h3>Identity</h3><p>Agents sign in with Kubernetes service-account tokens, Cognito tokens or keys. The person's token is verified too, and each run belongs to one person.</p></li>
-        <li><h3>Policy</h3><p>Each agent gets default-deny lists of the models, tools, services and agents it may use. Policy is reviewed config in Git.</p></li>
-        <li><h3>Budget</h3><p>Steps, tool calls, tokens, dollars, time and delegation depth are capped per task, across every agent in it.</p></li>
-        <li><h3>Record</h3><p>One ledger line per call: run, agent, person, target, tokens, cost and outcome.</p></li>
-      </ol>
-<pre class="code"><span class="c"># Agents change the base URL and send a run ID. Nothing else.</span>
-client = OpenAI(base_url="http://agentgw:8080/v1", api_key=AGENT_TOKEN,
-                default_headers={"X-Agent-Run-ID": run_id})</pre>
-    </div>
-  </section>
-
-  <section id="features">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">What it enforces</div>
-        <h2>Built and tested today.</h2>
-      </div>
-      <div class="feat">
-        <div><span class="tag">built</span><h3>Run budgets</h3><p>Hard caps per task on steps, tool calls, tokens, dollars, wall time and delegation depth.</p></div>
-        <div><span class="tag">built</span><h3>Loop detection</h3><p>Stops repeated calls, two agents cycling, and streaks of failures. Halt or warn.</p></div>
-        <div><span class="tag">built</span><h3>Tool pinning</h3><p>Fingerprints every MCP tool definition. A tool whose description changes is hidden and blocked until someone approves it.</p></div>
-        <div><span class="tag">built</span><h3>Quotas per agent and user</h3><p>Requests, tokens or dollars per minute, hour, day or month, across every task an agent or a person runs.</p></div>
-        <div><span class="tag">built</span><h3>Guardrail checks</h3><p>Patterns, phrases or an external guardrail service check prompts, model output, tool arguments and tool results. Deny or record.</p></div>
-        <div><span class="tag">built</span><h3>Canary routing</h3><p>Send a share of tasks to a new model by weight. Each task stays on one model from start to finish.</p></div>
-        <div><span class="tag">built</span><h3>Retries with backoff</h3><p>Rate limits and provider errors are retried with backoff that respects the provider. Retries stay inside one task step.</p></div>
-        <div><span class="tag">built</span><h3>Response cache</h3><p>Identical requests are answered from memory at no cost. A cached loop is still caught and stopped.</p></div>
-        <div><span class="tag new">new</span><h3>Rate limits per minute</h3><p>Requests and tokens per minute for each agent or person, with bursts allowed and steady traffic never refused.</p></div>
-        <div><span class="tag new">new</span><h3>Audit-only mode</h3><p>Run beside your current gateway and see what agentgw would block, area by area, before it blocks anything.</p></div>
-        <div><span class="tag new">new</span><h3>OpenTelemetry export</h3><p>Every decision goes to your SIEM as a log, and every model and tool call joins your traces as a GenAI span.</p></div>
-        <div><span class="tag new">new</span><h3>Budget alerts</h3><p>A webhook fires at 50%, 80% and 100% of a task budget or quota, before anything is refused.</p></div>
-        <div><span class="tag new">new</span><h3>Shared state for replicas</h3><p>With Redis, run budgets, approvals, replay of side-effecting tools, quotas and rate limits hold across every replica.</p></div>
-        <div><span class="tag new">new</span><h3>Hosted models</h3><p>Native Anthropic and Amazon Bedrock APIs with prompt caching, Bedrock signed with the pod&rsquo;s IAM role, and Gemini and Azure OpenAI through their OpenAI-compatible endpoints, under the same budgets. External models never receive run, agent or user IDs.</p></div>
-        <div><span class="tag new">new</span><h3>Measured overhead</h3><p>Tens of microseconds added at p50 and under 0.3 ms at p99 in published benchmarks, rerun on every gateway change.</p></div>
-        <div><span class="tag new">new</span><h3>Runs without Kubernetes</h3><p>One locked-down container on a VM or workstation, with a stand-in model to try it in minutes.</p></div>
-        <div><span class="tag">built</span><h3>PII redaction</h3><p>Emails, US social security numbers and card numbers are masked before a prompt reaches an external model. Pattern matching, not a DLP product.</p></div>
-        <div><span class="tag">built</span><h3>Stop any run</h3><p>An operator can halt a run through the admin API. Every later call in that run is refused.</p></div>
-        <div><span class="tag">built</span><h3>Human approval</h3><p>Risky tools wait for a single-use approval. Retries never send the same email twice.</p></div>
-        <div><span class="tag">built</span><h3>Agent and user identity</h3><p>Service-account tokens instead of client secrets. The person behind each task is verified and recorded.</p></div>
-        <div><span class="tag">built</span><h3>Long sessions survive</h3><p>When a prompt outgrows the model, older turns are summarized by a smaller model and the task continues.</p></div>
-        <div><span class="tag">built</span><h3>GPU-aware routing</h3><p>Each task sticks to one model pod to reuse its cache. Failing pods are skipped; a fallback model takes over.</p></div>
-        <div><span class="tag">built</span><h3>Document AI governed</h3><p>OCR, parsing, table detection, embeddings and reranking count toward the same task budget.</p></div>
-        <div><span class="tag">built</span><h3>Kubernetes native</h3><p>Signed Helm chart, hardened pod, readiness tied to the identity provider, Prometheus metrics.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="compare">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">Compare</div>
-        <h2>Other tools see a request. agentgw sees the task.</h2>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th></th><th>API gateway or authorizer</th><th>LLM gateway</th><th>Cloud agent gateway</th><th>Limits in agent code</th><th class="us">agentgw</th></tr></thead>
-          <tbody>
-            <tr><td>Unit of control</td><td>One request</td><td>Key, user, month</td><td>One tool call or consumer</td><td>One agent process</td><td class="us">The whole task, across agents</td></tr>
-            <tr><td>Sees request and response</td><td>No</td><td>Model calls</td><td>Yes</td><td>Yes</td><td class="us">Yes</td></tr>
-            <tr><td>Covers models, tools and agents</td><td>Varies</td><td>Models, some tools</td><td>Models and tools</td><td>Its own calls</td><td class="us">All three</td></tr>
-            <tr><td>Works without trusting agent code</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td class="us">Yes</td></tr>
-            <tr><td>Budgets across a whole task</td><td>No</td><td>Per key or session</td><td>No</td><td>Inside one process</td><td class="us">Yes</td></tr>
-            <tr><td>Loops, approvals, tool pinning</td><td>No</td><td>Rarely</td><td>Approvals and per-call policy</td><td>Some</td><td class="us">Yes</td></tr>
-            <tr><td>Where it runs</td><td>Anywhere</td><td>Self-hosted or SaaS</td><td>Its own cloud</td><td>Inside the agent</td><td class="us">Your Kubernetes cluster</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note" style="margin-top:1rem">LiteLLM caps session spend, Bifrost and Portkey (now part of Palo Alto Networks) scope keys and MCP tools, Kong covers LLM, MCP and agent-to-agent traffic, agentgateway has strong MCP authorization, Amazon Bedrock AgentCore checks each tool call against policy, and TokenOps caps runs inside one process. Each covers part of the task. In our November 2026 review, none capped the whole task, across agents, in the network path.</p>
-    </div>
-  </section>
-
-  <section id="status">
-    <div class="wrap two">
-      <div class="head" style="margin:0">
-        <div class="label">Status</div>
-        <h2>Private preview.</h2>
-        <p class="lede">The gateway is built test-first and runs on Amazon EKS with self-hosted NVIDIA NIM models. We are looking for design partners to run it in a development environment beside their current setup.</p>
-        <div class="stats">
-          <div><b>170+</b><span>automated tests</span></div>
-          <div><b>37</b><span>property-based tests</span></div>
-          <div><b>2</b><span>fuzz targets in CI</span></div>
+    <section class="trust-strip" aria-label="Supported infrastructure">
+      <div class="container trust-inner">
+        <p>Built for the infrastructure you already run</p>
+        <div class="trust-list">
+          <span>Kubernetes</span><span>Redis</span><span>Prometheus</span>
+          <span>OpenTelemetry</span><span>NVIDIA NIM</span><span>vLLM</span>
         </div>
       </div>
+    </section>
+
+    <section class="section" id="platform">
+      <div class="container">
+        <div class="section-heading split-heading">
+          <div>
+            <p class="kicker">One unit of control</p>
+            <h2>Control the task,<br>not only the request.</h2>
+          </div>
+          <p>Agent traffic crosses many models and tools. agentgw keeps identity, budgets and policy attached to every step in the run.</p>
+        </div>
+        <div class="capability-grid">
+          <article>
+            <span class="card-number">01</span>
+            <h3>Run-level budgets</h3>
+            <p>Cap steps, tool calls, tokens, dollars, duration and delegation depth across every participating agent.</p>
+            <a href="#features">Explore enforcement <span>→</span></a>
+          </article>
+          <article>
+            <span class="card-number">02</span>
+            <h3>Loop prevention</h3>
+            <p>Detect repeated calls and A-B cycles before an agent burns through its budget or stalls a workflow.</p>
+            <a href="#try">Try a stopped run <span>→</span></a>
+          </article>
+          <article>
+            <span class="card-number">03</span>
+            <h3>Auditable execution</h3>
+            <p>Record agents, users, model calls, tool calls and spend in an append-only ledger and OTLP export.</p>
+            <a href="#architecture">View the trace <span>→</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="features">
+      <div class="container">
+        <div class="feature-heading">
+          <div>
+            <p class="kicker">Complete agent gateway</p>
+            <h2>Every layer of agent<br>traffic, covered.</h2>
+          </div>
+          <p>Start in audit-only mode, verify intended behavior, then enforce policy in front of models and tools.</p>
+        </div>
+        <div class="feature-list">
+          <article><span>01</span><div><h3>Unified model routing</h3><p>OpenAI-compatible API with fallback models, weighted canaries, retries and exact-match caching.</p></div></article>
+          <article><span>02</span><div><h3>Guardrails</h3><p>Regex and phrase checks, external guardrail hooks, PII redaction and input/output enforcement.</p></div></article>
+          <article><span>03</span><div><h3>MCP security</h3><p>Default-deny tools, definition pinning, approval gates and replay protection for side-effect calls.</p></div></article>
+          <article><span>04</span><div><h3>Observability</h3><p>Prometheus gauges, OTLP logs and GenAI spans for operations, investigation and SIEM export.</p></div></article>
+          <article><span>05</span><div><h3>Identity</h3><p>JWT, Kubernetes service accounts, Cognito, API keys and verified end-user identity propagation.</p></div></article>
+          <article><span>06</span><div><h3>Reliability</h3><p>Redis-backed state, pod affinity for KV-cache reuse, backend cooldown and fail-open route policies.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="container architecture-layout">
+        <div>
+          <p class="kicker">Where agentgw sits</p>
+          <h2>At the network path.<br>Across the whole run.</h2>
+          <p>Keep agent code unchanged. Point OpenAI-compatible clients at agentgw and send a run ID. agentgw adds policy and continuity across every hop.</p>
+          <ul class="check-list">
+            <li>One identity and budget per run</li>
+            <li>Policy for model, MCP and A2A traffic</li>
+            <li>Local gateway state or Redis across replicas</li>
+          </ul>
+        </div>
+        <div class="architecture-diagram" aria-label="Agentgw architecture diagram">
+          <div class="diagram-row">
+            <div class="diagram-node">Agent / app</div>
+            <span class="diagram-arrow">→</span>
+            <div class="diagram-node diagram-primary">agentgw</div>
+            <span class="diagram-arrow">→</span>
+            <div class="diagram-stack"><span>Models</span><span>MCP tools</span><span>A2A agents</span></div>
+          </div>
+          <div class="diagram-controls">
+            <span>Budgets</span><span>Policy</span><span>Loops</span><span>Approvals</span><span>Ledger</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-light" id="try">
+      <div class="container">
+        <div class="demo-copy">
+          <p class="kicker">Interactive browser simulation</p>
+          <h2>Break an agent.<br>Watch agentgw stop it.</h2>
+          <p>Pick one of eight failures, set the limits, and run the task. Then run it again in audit-only mode, or with agentgw off.</p>
+        </div>
+        <div class="sim">
+          <form class="sim-panel" id="sim-form" aria-describedby="sim-note">
+            <fieldset>
+              <legend>What goes wrong</legend>
+              <div class="sim-options">
+                <label><input type="radio" name="scenario" value="loop" checked><span>Loop</span></label>
+                <label><input type="radio" name="scenario" value="budget"><span>Expensive task</span></label>
+                <label><input type="radio" name="scenario" value="poison"><span>Poisoned tool</span></label>
+                <label><input type="radio" name="scenario" value="injection"><span>Prompt injection</span></label>
+                <label><input type="radio" name="scenario" value="approval"><span>Risky refund</span></label>
+                <label><input type="radio" name="scenario" value="policy"><span>Off-policy call</span></label>
+                <label><input type="radio" name="scenario" value="outage"><span>Model outage</span></label>
+                <label><input type="radio" name="scenario" value="delegation"><span>Delegation chain</span></label>
+                <label><input type="radio" name="scenario" value="clean"><span>Nothing</span></label>
+              </div>
+              <p class="sim-note" id="sim-desc" aria-live="polite"></p>
+            </fieldset>
+            <fieldset>
+              <legend>agentgw</legend>
+              <div class="sim-modes">
+                <label><input type="radio" name="mode" value="enforce" checked><span>Enforce</span></label>
+                <label><input type="radio" name="mode" value="audit"><span>Audit only</span></label>
+                <label><input type="radio" name="mode" value="off"><span>Off</span></label>
+              </div>
+            </fieldset>
+            <div class="sim-control" data-control="budget">
+              <label for="sim-budget">Task budget</label>
+              <div><input type="range" id="sim-budget" min="0.25" max="2" step="0.25" value="1"><output for="sim-budget" id="sim-budget-out">$1.00</output></div>
+            </div>
+            <div class="sim-control" data-control="repeats">
+              <label for="sim-repeats">Stop a loop after</label>
+              <div><input type="range" id="sim-repeats" min="2" max="5" step="1" value="3"><output for="sim-repeats" id="sim-repeats-out">3 repeats</output></div>
+            </div>
+            <div class="sim-control" data-control="depth">
+              <label for="sim-depth">Deepest hand-off</label>
+              <div><input type="range" id="sim-depth" min="2" max="6" step="1" value="3"><output for="sim-depth" id="sim-depth-out">3 levels</output></div>
+            </div>
+            <button class="button" type="submit">Run the task</button>
+            <p class="sim-note" id="sim-note">Simulated in your browser. Decisions, error messages and ledger fields follow the agentgw source. The demo video above runs a real build.</p>
+          </form>
+
+          <figure class="sim-ledger" aria-labelledby="sim-head">
+            <div class="sim-ledger-head"><span id="sim-head">ledger · run_7</span><span id="sim-state">ready</span></div>
+            <ol id="sim-log" aria-live="off"><li class="empty">Press <b>Run the task</b> to start.</li></ol>
+            <div class="sim-verdict" id="sim-verdict" hidden>
+              <div><b id="v-calls">0</b><span>calls made</span></div>
+              <div><b id="v-cost">$0.00</b><span>spent</span></div>
+              <div><b id="v-outcome">-</b><span>outcome</span></div>
+              <div><b id="v-other">-</b><span id="v-other-label">with agentgw off</span></div>
+            </div>
+            <div class="sim-agents" id="sim-agents" hidden></div>
+            <p class="sim-result" id="sim-result" role="status" hidden></p>
+            <div class="sim-tools" id="sim-tools" hidden>
+              <button class="button button-secondary" type="button" id="sim-copy">Copy link to this run</button>
+              <button class="button button-secondary" type="button" id="sim-download">Download ledger (JSONL)</button>
+              <span class="sim-note" id="sim-tools-msg" role="status"></span>
+            </div>
+          </figure>
+        </div>
+        <div class="runaway-calc">
+          <div class="calc-copy">
+            <p class="kicker">Cost of a runaway</p>
+            <h3>What could loops cost you in a month?</h3>
+            <p>Estimate the monthly impact with your own task volume, loop rate and budget cap.</p>
+          </div>
+          <form class="calc-panel" id="calc-form">
+            <div class="calc-inputs">
+              <label>Agent tasks per day<input type="number" id="c-tasks" min="0" step="100" value="2000" inputmode="numeric"></label>
+              <label>Normal cost per task ($)<input type="number" id="c-cost" min="0" step="0.05" value="0.40" inputmode="decimal"></label>
+              <label>Tasks that loop (%)<input type="number" id="c-share" min="0" max="100" step="0.5" value="2" inputmode="decimal"></label>
+              <label>Cost of a loop nobody stops ($)<input type="number" id="c-runaway" min="0" step="1" value="25" inputmode="decimal"></label>
+              <label>agentgw task budget ($)<input type="number" id="c-cap" min="0" step="0.5" value="2" inputmode="decimal"></label>
+            </div>
+            <div class="calc-results" aria-live="polite">
+              <div><b id="c-out-without">$0</b><span>a month without task budgets</span></div>
+              <div><b id="c-out-with">$0</b><span>a month with agentgw task budgets</span></div>
+              <div><b id="c-out-saved">$0</b><span>kept in your budget each month</span></div>
+            </div>
+          </form>
+          </div>
+      </div>
+    </section>
+
+    <section class="section" id="integrations">
+      <div class="container integrations-layout">
+        <div>
+          <p class="kicker">Bring your stack</p>
+          <h2>Gateway, not<br>model lock-in.</h2>
+        </div>
+        <div class="integration-chips">
+          <span>NVIDIA NIM</span><span>vLLM</span><span>llm-d</span><span>OpenAI</span>
+          <span>Anthropic</span><span>Bedrock</span><span>MCP</span><span>A2A</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="code-section">
+      <div class="container code-layout">
+        <div>
+          <p class="kicker">Integrate once</p>
+          <h2>Keep your agent.<br>Change the gateway.</h2>
+          <p>Use the OpenAI-compatible SDK, point it at agentgw and attach a run ID. Tool and peer calls follow the same run context.</p>
+          <a class="text-arrow" href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/README.md">Read the integration guide →</a>
+        </div>
+        <div class="code-window">
+          <div class="code-tabs" role="tablist" aria-label="SDK examples">
+            <button type="button" class="code-tab active" data-code="python" role="tab" aria-selected="true">Python</button>
+            <button type="button" class="code-tab" data-code="node" role="tab" aria-selected="false">Node.js</button>
+            <button type="button" class="code-tab" data-code="curl" role="tab" aria-selected="false">cURL</button>
+          </div>
+          <pre id="code-block"><code><span class="code-comment"># Use the OpenAI SDK with agentgw</span>
+<span class="code-key">from</span> openai <span class="code-key">import</span> OpenAI
+
+client = OpenAI(
+    base_url=<span class="code-string">"http://agentgw:8080/v1"</span>,
+    api_key=AGENT_TOKEN,
+)
+
+response = client.chat.completions.create(
+    model=<span class="code-string">"nemotron-super-vl"</span>,
+    messages=[{<span class="code-string">"role"</span>: <span class="code-string">"user"</span>, <span class="code-string">"content"</span>: <span class="code-string">"Research this task"</span>}],
+    extra_headers={<span class="code-string">"X-Agent-Run-ID"</span>: run_id},
+)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <div class="container video-layout">
+        <div>
+          <p class="kicker">90-second walkthrough</p>
+          <h2>See governed agent traffic in motion.</h2>
+          <p>The recorded build uses stand-in model, document-AI and tool services. It demonstrates real gateway decisions; it is not a hosted GPU endpoint.</p>
+        </div>
+        <a class="video-card" href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/demo/README.md">
+          <span class="play" aria-hidden="true">▶</span>
+          <span>Open the demo guide</span>
+          <small>Real agentgw build · stand-in services</small>
+        </a>
+      </div>
+    </section>
+
+    <section class="access" id="access">
+      <div class="container access-inner">
+        <div>
+          <p class="kicker">Private preview</p>
+          <h2>Bring governed agents to production.</h2>
+          <p>Design partners: EKS, NVIDIA NIM, vLLM and MCP workflows.</p>
+        </div>
+        <a class="button button-light" href="https://github.com/DevOpsArchaeologist/agent-control-plane/issues/new">Request early access</a>
+      </div>
+    </section>
+  </main>
+
+  <footer id="docs">
+    <div class="container footer-grid">
       <div>
-        <h3 style="margin-bottom:1rem">Next on the roadmap</h3>
-        <ul class="list">
-          <li><span>A chosen fail-open or fail-closed mode when shared state is down (today it fails closed)</span></li>
-          <li><span>Rules across a whole task, such as no outbound email after reading customer records</span></li>
-          <li><span>Per-person credentials through OAuth token exchange, narrowed at every hand-off between agents</span></li>
-          <li><span>PII redaction in tool calls and logs, beyond prompts to external models</span></li>
-          <li><span>A tamper-evident ledger with set retention, for audit and the EU AI Act</span></li>
-          <li><span>A run viewer to replay any task call by call, and raise its budget</span></li>
-          <li><span>Gateway-issued keys for each team, with their own limits</span></li>
-        </ul>
+        <a class="brand brand-footer" href="#top"><span class="brand-mark" aria-hidden="true">a</span><span>agentgw</span></a>
+        <p>Agent governance for Kubernetes.</p>
+        <a class="footer-status" href="https://github.com/DevOpsArchaeologist/agent-control-plane/actions"><span></span> CI status</a>
       </div>
+      <div><h3>Product</h3><a href="#features">Features</a><a href="#architecture">Architecture</a><a href="#try">Demo</a></div>
+      <div><h3>Resources</h3><a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/README.md">Documentation</a><a href="https://github.com/DevOpsArchaeologist/agent-control-plane">Source</a><a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/docs/COMPARISON.md">Comparison</a></div>
+      <div><h3>Project</h3><a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/SECURITY.md">Security</a><a href="https://github.com/DevOpsArchaeologist/agent-control-plane/blob/main/LICENSE">License</a></div>
     </div>
-  </section>
-
-  <section id="investors">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">For investors</div>
-        <h2>Agents are moving to production. Nobody governs the whole task.</h2>
-        <p class="lede">Every agent platform needs a control point for cost, permissions and audit across models, tools and other agents. agentgw is built to be that control point, in the customer's own cluster.</p>
-      </div>
-      <div class="grid3">
-        <div class="card">
-          <h3>Why now</h3>
-          <p>Agents reach tools through MCP, with 97M SDK downloads a month, mostly on servers their operators did not write. Gartner expects over 40% of agentic AI projects to be canceled by 2027, citing cost and weak risk controls.</p>
-        </div>
-        <div class="card">
-          <h3>What exists</h3>
-          <p>A working gateway on Amazon EKS with self-hosted NVIDIA NIM models. Budgets, loop detection, tool pinning, identity, approvals and audit are built and tested: 150+ automated tests, 37 property-based tests, 2 fuzz targets.</p>
-        </div>
-        <div class="card">
-          <h3>Where it goes</h3>
-          <p>A chosen failure mode and supply-chain proof first, then rules across a whole task, per-person credentials, wider PII redaction and a compliance-grade ledger. <a href="https://github.com/DevOpsArchaeologist/agentgw/blob/main/ROADMAP.md">Read the public roadmap</a>.</p>
-        </div>
-      </div>
-      <div class="inv-facts" aria-label="Company facts">
-        <span>Stage: private preview</span>
-        <span>Seeking design partners</span>
-        <span>Kubernetes native</span>
-        <span>OpenAI API, MCP and A2A</span>
-      </div>
-      <div class="buttons" style="margin-top:1.6rem">
-        <a class="btn primary" href="https://github.com/DevOpsArchaeologist">Talk to the founder</a>
-        <a class="btn ghost" href="#try">Try the simulator</a>
-      </div>
-    </div>
-  </section>
-
-  <section id="founder">
-    <div class="wrap">
-      <div class="head">
-        <div class="label">Founder</div>
-      </div>
-      <div class="founder">
-        <div class="mono-av" aria-hidden="true">AS</div>
-        <div class="founder-copy">
-          <h2>Asis Sethi</h2>
-          <p>15 years in AI and DevOps engineering: building and running the platforms that train, serve and operate models and agents in production, on Kubernetes and AWS.</p>
-          <p>agentgw comes from that work. Every agent platform reaches the same point: the agents work, and then nobody can say what a task cost, why it looped, or which agent acted for which person.</p>
-          <p><a href="https://github.com/DevOpsArchaeologist">github.com/DevOpsArchaeologist</a></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="access" class="cta">
-    <div class="wrap">
-      <div class="label" style="color:inherit;opacity:.7">Early access</div>
-      <h2>Run agentgw beside your agents.</h2>
-      <p>We are working with a small number of teams that run agents on Kubernetes. Tell us about your setup and we will help you run agentgw in a development environment, watching your traffic before it enforces anything.</p>
-      <div class="buttons">
-        <a class="btn primary" href="https://github.com/DevOpsArchaeologist/agentgw/issues/new?template=early-access.yml">Request early access</a>
-        <a class="btn ghost" href="https://github.com/DevOpsArchaeologist">Contact on GitHub</a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>agentgw &middot; 2026</span>
-    <span>Product names belong to their owners. Figures link to their sources.</span>
-  </div>
-</footer>
-<script src="sim.js"></script>
-<script>
-(() => {
-  const sim = window.agentgwSim;
-  if (!sim) return; // sim.js failed to load; the static page still reads fine
-  const $ = id => document.getElementById(id);
-  const { money } = sim;
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const form = $('sim-form'), log = $('sim-log');
-  const sliders = {
-    budget: [$('sim-budget'), $('sim-budget-out'), v => money(+v)],
-    repeats: [$('sim-repeats'), $('sim-repeats-out'), v => v + ' repeats'],
-    depth: [$('sim-depth'), $('sim-depth-out'), v => v + ' levels'],
-  };
-  let timer = null, lastRun = null;
-
-  const state = () => ({
-    scenario: form.elements.scenario.value,
-    mode: form.elements.mode.value,
-    budget: +sliders.budget[0].value,
-    repeats: +sliders.repeats[0].value,
-    depth: +sliders.depth[0].value,
-  });
-
-  // Show only the controls that matter for the chosen scenario.
-  function syncControls() {
-    const sc = sim.SCENARIOS[form.elements.scenario.value];
-    for (const [key, [input, out, fmt]] of Object.entries(sliders)) {
-      out.textContent = fmt(input.value);
-      input.closest('[data-control]').hidden = !sc.controls.includes(key);
-    }
-    $('sim-desc').textContent = `${sc.desc} Shows ${sc.feature}.`;
-  }
-  form.addEventListener('input', syncControls);
-
-  const LAST = { halt: '', deny: 'refused', leak: 'harm', warn: 'logged', wait: 'waiting', retry: 'retry', dedup: 'replayed' };
-  function rowEl(row, i) {
-    const li = document.createElement('li');
-    if (row.kind !== 'ok') li.className = row.kind;
-    li.title = row.agent;
-    const last = row.kind in LAST ? LAST[row.kind] : row.cost ? (row.cost < 0.01 ? '$' + row.cost.toFixed(3) : money(row.cost)) : 'ok';
-    const cls = row.kind === 'ok' && !row.cost ? 'ok' : 'cost';
-    for (const [c, text] of [['n', i + 1], ['t', row.t], ['tgt', row.tgt], [cls, last]]) {
-      const s = document.createElement('span');
-      s.className = c;
-      s.textContent = text;
-      li.appendChild(s);
-    }
-    return li;
-  }
-
-  function setTile(id, text, tone) {
-    const el = $(id);
-    el.textContent = text;
-    el.className = tone || '';
-  }
-
-  function showVerdict(run, s) {
-    const otherMode = s.mode === 'off' ? 'enforce' : 'off';
-    const other = sim.plan(s.scenario, { ...s, mode: otherMode });
-    const plus = run.runaway ? '+' : '';
-    const harmful = r => r.breach || r.runaway;
-    setTile('v-calls', run.rows.filter(r => r.kind !== 'halt').length + plus);
-    setTile('v-cost', money(run.spent) + plus, harmful(run) || run.spent > other.spent * 1.5 ? 'bad' : '');
-    setTile('v-outcome', run.breach || (run.halted ? 'stopped' : run.runaway ? 'still running' : 'finished'), harmful(run) ? 'bad' : 'good');
-    const otherCalls = other.rows.filter(r => r.kind !== 'halt').length;
-    setTile('v-other', other.breach || (other.runaway ? otherCalls + '+ calls' : money(other.spent)), harmful(other) ? 'bad' : 'good');
-    $('v-other-label').textContent = otherMode === 'off' ? 'with agentgw off' : 'with agentgw enforcing';
-    $('sim-verdict').hidden = false;
-
-    const parts = sim.costByAgent(run), top = Math.max(...parts.map(p => p.cost), 1e-9);
-    const box = $('sim-agents');
-    box.replaceChildren(Object.assign(document.createElement('div'), { className: 'h', textContent: 'Cost by agent' }));
-    for (const p of parts) {
-      const r = document.createElement('div');
-      r.className = 'r';
-      const name = Object.assign(document.createElement('span'), { textContent: p.agent });
-      const bar = Object.assign(document.createElement('span'), { className: 'bar' });
-      const fill = document.createElement('i');
-      fill.style.width = (100 * p.cost / top).toFixed(1) + '%';
-      bar.appendChild(fill);
-      const v = Object.assign(document.createElement('span'), { className: 'v', textContent: money(p.cost) });
-      r.append(name, bar, v);
-      box.appendChild(r);
-    }
-    box.hidden = false;
-
-    const warns = run.rows.filter(r => r.kind === 'warn').length;
-    const prefix = { enforce: 'agentgw: ', audit: 'agentgw audit-only: ', off: 'No gateway: ' }[s.mode];
-    let text = run.halted ? sim.haltResponse(run) : prefix + run.outcome + '.';
-    if (warns) text += ` It recorded ${warns} decision${warns > 1 ? 's' : ''} it would deny, and let ${warns > 1 ? 'those calls' : 'that call'} through.`;
-    else if (s.mode === 'audit') text += ' Budgets, loop detection and delegation depth always enforce, even in audit-only mode.';
-    $('sim-result').textContent = text;
-    $('sim-result').hidden = false;
-    $('sim-state').textContent = run.halted ? 'halted' : run.runaway ? 'runaway' : run.breach ? 'harm done' : 'finished';
-    $('sim-tools').hidden = false;
-    $('sim-tools-msg').textContent = '';
-  }
-
-  function run(s) {
-    clearInterval(timer);
-    const result = sim.plan(s.scenario, s);
-    lastRun = { result, s };
-    log.replaceChildren();
-    for (const id of ['sim-verdict', 'sim-agents', 'sim-result', 'sim-tools']) $(id).hidden = true;
-    const modeNote = { enforce: '', audit: ' · audit only', off: ' · no gateway' }[s.mode];
-    $('sim-head').textContent = `ledger · run_7 · budget ${money(s.budget)}${modeNote}`;
-    $('sim-state').textContent = 'running';
-    try { history.replaceState(null, '', sim.stateToHash(s)); } catch (e) { /* file:// or sandboxed */ }
-    const finish = () => { log.scrollTop = log.scrollHeight; showVerdict(result, s); };
-    if (reduceMotion) { result.rows.forEach((r, i) => log.appendChild(rowEl(r, i))); finish(); return; }
-    let i = 0;
-    timer = setInterval(() => {
-      log.appendChild(rowEl(result.rows[i], i));
-      log.scrollTop = log.scrollHeight;
-      if (++i >= result.rows.length) { clearInterval(timer); finish(); }
-    }, 90);
-  }
-
-  form.addEventListener('submit', e => { e.preventDefault(); run(state()); });
-
-  $('sim-copy').addEventListener('click', async () => {
-    const url = location.href.split('#')[0] + sim.stateToHash(lastRun.s);
-    try { await navigator.clipboard.writeText(url); $('sim-tools-msg').textContent = 'Link copied.'; }
-    catch (e) { $('sim-tools-msg').textContent = url; }
-  });
-
-  $('sim-download').addEventListener('click', () => {
-    if (lastRun.s.mode === 'off') { $('sim-tools-msg').textContent = 'With agentgw off there is no ledger: nothing recorded this run.'; return; }
-    const blob = new Blob([sim.toJSONL(lastRun.result)], { type: 'application/x-ndjson' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `agentgw-run_7-${lastRun.s.scenario}-${lastRun.s.mode}.jsonl` });
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    $('sim-tools-msg').textContent = 'Simulated ledger downloaded.';
-  });
-
-  // A shared link opens the same run: #try?s=loop&m=audit&b=1&r=3&d=3
-  const shared = sim.parseHash(location.hash);
-  if (shared) {
-    form.elements.scenario.value = shared.scenario;
-    form.elements.mode.value = shared.mode;
-    for (const key of ['budget', 'repeats', 'depth']) sliders[key][0].value = shared[key];
-  }
-  syncControls();
-  if (shared) { $('try').scrollIntoView(); run(shared); }
-
-  // Cost calculator
-  const calcForm = $('calc-form');
-  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-  function calc() {
-    const r = sim.monthlyCost({
-      tasksPerDay: $('c-tasks').value, costPerTask: $('c-cost').value, loopPercent: $('c-share').value,
-      runawayCost: $('c-runaway').value, cap: $('c-cap').value,
-    });
-    $('c-out-without').textContent = usd.format(r.without);
-    $('c-out-with').textContent = usd.format(r.withCap);
-    $('c-out-saved').textContent = usd.format(r.saved);
-  }
-  calcForm.addEventListener('input', calc);
-  calcForm.addEventListener('submit', e => e.preventDefault());
-  calc();
-})();
-</script>
+  </footer>
 </body>
 </html>

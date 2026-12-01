@@ -9,13 +9,17 @@ across every model, tool and agent it touches.
 The demo above runs a real agentgw build against stand-in model and tool
 servers. [Watch it as video](media/demo.mp4).
 
-The site is one static `index.html` served by GitHub Pages. The agentgw
-source code is in a separate repository and is in private preview.
+The site is a static page served by GitHub Pages. Its landing page is
+`index.html`, with presentation in `styles.css` and browser interactions in
+`script.js`. The simulator rules and ledger generation live in `sim.js`.
+The agentgw source code is in a separate repository and is in private preview.
 
 To ask for early access, [open an early-access request](https://github.com/DevOpsArchaeologist/agentgw/issues/new?template=early-access.yml).
 
 See the [roadmap](ROADMAP.md) for what comes next.
 
-The "Try it" simulator on the site lives in [sim.js](sim.js). Its decisions,
-error messages and ledger fields follow the agentgw source. Run its tests
-with `node --test tests/*.test.js`.
+The "Try it" simulator covers eight failure scenarios and a clean run, with
+enforce, audit-only and off modes, shareable settings, a JSONL ledger and a
+monthly runaway-cost estimate. It is simulated in the browser, not a hosted
+model endpoint. Its decisions, error messages and ledger fields follow the
+agentgw source. Run its tests with `node --test tests/*.test.js`.
